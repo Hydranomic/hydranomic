@@ -1,8 +1,102 @@
 {
   "tarifa_m3": 59.6,
-  "meta_ativa": null,
-  "metas_ativas_por_tipo": {},
-  "metas_por_mes": {},
+  "meta_ativa": {
+    "tipo": "consumo-mensal",
+    "unidade": "L",
+    "nome": "Consumo Mensal",
+    "valor": 18.0,
+    "valor_litros": 18000.0,
+    "periodo": "2026-11",
+    "mes_referencia": "2026-11",
+    "data_criacao": "2026-11-29",
+    "descricao": "Metas simultaneas de teste",
+    "status": "ativa"
+  },
+  "metas_ativas_por_tipo": {
+    "gasto-maximo-mensal": {
+      "tipo": "gasto-maximo-mensal",
+      "unidade": "R$",
+      "nome": "Gasto Maximo Mensal",
+      "valor": 1200.0,
+      "valor_litros": null,
+      "periodo": "2026-11",
+      "mes_referencia": "2026-11",
+      "data_criacao": "2026-11-29",
+      "descricao": "Metas simultaneas de teste",
+      "status": "ativa"
+    },
+    "consumo-mensal": {
+      "tipo": "consumo-mensal",
+      "unidade": "L",
+      "nome": "Consumo Mensal",
+      "valor": 18.0,
+      "valor_litros": 18000.0,
+      "periodo": "2026-11",
+      "mes_referencia": "2026-11",
+      "data_criacao": "2026-11-29",
+      "descricao": "Metas simultaneas de teste",
+      "status": "ativa"
+    },
+    "economia-mensal": {
+      "tipo": "economia-mensal",
+      "unidade": "R$",
+      "nome": "Economia Mensal",
+      "valor": 300.0,
+      "valor_litros": null,
+      "periodo": "2026-11",
+      "mes_referencia": "2026-11",
+      "data_criacao": "2026-11-29",
+      "descricao": "Metas simultaneas de teste",
+      "status": "ativa"
+    }
+  },
+  "metas_por_mes": {
+    "2026-11": {
+      "por_tipo": {
+        "gasto-maximo-mensal": {
+          "tipo": "gasto-maximo-mensal",
+          "unidade": "R$",
+          "nome": "Gasto Maximo Mensal",
+          "valor": 1200.0,
+          "valor_litros": null,
+          "periodo": "2026-11",
+          "mes_referencia": "2026-11",
+          "data_criacao": "2026-11-29",
+          "descricao": "Metas simultaneas de teste",
+          "status": "ativa"
+        },
+        "consumo-mensal": {
+          "tipo": "consumo-mensal",
+          "unidade": "L",
+          "nome": "Consumo Mensal",
+          "valor": 18.0,
+          "valor_litros": 18000.0,
+          "periodo": "2026-11",
+          "mes_referencia": "2026-11",
+          "data_criacao": "2026-11-29",
+          "descricao": "Metas simultaneas de teste",
+          "status": "ativa"
+        },
+        "economia-mensal": {
+          "tipo": "economia-mensal",
+          "unidade": "R$",
+          "nome": "Economia Mensal",
+          "valor": 300.0,
+          "valor_litros": null,
+          "periodo": "2026-11",
+          "mes_referencia": "2026-11",
+          "data_criacao": "2026-11-29",
+          "descricao": "Metas simultaneas de teste",
+          "status": "ativa"
+        }
+      },
+      "nome": "Consumo Mensal",
+      "valor": 18.0,
+      "periodo": "2026-11",
+      "tipo": "consumo-mensal",
+      "valor_litros": 18000.0
+    }
+  },
   "solicitacao_exclusao": null,
   "notificacoes": {
     "notificacao_prazos": true,

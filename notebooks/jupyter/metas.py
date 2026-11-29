@@ -234,6 +234,13 @@ def extrair_contexto_unificado(ctx: Any) -> Dict[str, Any]:
     for chave_origem, chave_destino in mapeamentos.items():
         if chave_origem in res and chave_destino not in res:
             res[chave_destino] = res[chave_origem]
+
+    if "metas" not in res:
+        if isinstance(res.get("data"), dict) and isinstance(res["data"].get("body"), dict) and "metas" in res["data"]["body"]:
+            res["metas"] = res["data"]["body"]["metas"]
+        elif isinstance(res.get("body"), dict) and "metas" in res["body"]:
+            res["metas"] = res["body"]["metas"]
+
     return res
 
 
@@ -309,65 +316,118 @@ def avaliar_progresso_meta(consumo_atual_m3: Optional[float] = None, salvar: boo
                 if alterou and salvar:
                     salvar_config(config)
 
-            # 2. Definição / Criação de Meta via Contexto
-            if (ctx.get("acao") == "definir_meta" or ctx.get("nome")) and ctx.get("valor") is not None:
-                periodo_meta = str(ctx.get("periodo") or ctx.get("data") or datetime.now().strftime("%Y-%m")).strip()
-                mes_ref = periodo_meta[:7] if len(periodo_meta) >= 7 else datetime.now().strftime("%Y-%m")
-                tipo_meta = str(ctx.get("tipo") or "consumo-mensal").strip()
-                valor_meta = float(ctx.get("valor"))
-                eh_consumo = tipo_meta in TIPOS_CONSUMO
+            # 2. Definição / Criação de Metas via Contexto (suporta lote com múltiplas metas ou formato individual)
+            lista_metas = []
+            if isinstance(ctx.get("metas"), list):
+                lista_metas.extend(ctx["metas"])
+            elif isinstance(ctx.get("metas"), dict):
+                lista_metas.extend(ctx["metas"].values())
 
-                valor_litros = float(ctx.get("valor_litros")) if ctx.get("valor_litros") is not None else (valor_meta * 1000.0 if eh_consumo else None)
+            # Se não veio na lista 'metas', verifica se veio uma única meta no formato clássico
+            if not lista_metas and (ctx.get("acao") in ("definir_meta", "definir_metas") or ctx.get("nome")) and ctx.get("valor") is not None:
+                lista_metas.append(ctx)
 
-                nova_meta_obj = {
-                    "tipo": tipo_meta,
-                    "unidade": ctx.get("unidade") or ("L" if eh_consumo else "R$"),
-                    "nome": ctx.get("nome", "Meta de Consumo" if eh_consumo else ("Gasto Máximo" if tipo_meta == "gasto-maximo-mensal" else "Meta de Economia")),
-                    "valor": valor_meta,
-                    "valor_litros": valor_litros,
-                    "periodo": periodo_meta,
-                    "mes_referencia": mes_ref,
-                    "data_criacao": datetime.now().strftime("%Y-%m-%d"),
-                    "descricao": ctx.get("descricao", ""),
-                    "status": "ativa"
-                }
+            if lista_metas:
+                periodo_global = str(ctx.get("periodo") or ctx.get("data") or datetime.now().strftime("%Y-%m")).strip()
+                mes_ref_global = periodo_global[:7] if len(periodo_global) >= 7 else datetime.now().strftime("%Y-%m")
+                desc_global = str(ctx.get("descricao") or "")
 
-                # PRESERVAÇÃO RIGOROSA: Guarda no dicionário específico do tipo sem tocar nos demais
-                if not isinstance(config.get("metas_ativas_por_tipo"), dict):
-                    config["metas_ativas_por_tipo"] = {}
-                config["metas_ativas_por_tipo"][tipo_meta] = nova_meta_obj
+                houve_alteracao = False
+                for item_m in lista_metas:
+                    if not isinstance(item_m, dict):
+                        continue
+                    val_bruto = item_m.get("valor")
+                    if val_bruto is None:
+                        val_bruto = item_m.get("valor_meta") or item_m.get("valor-meta")
+                    if val_bruto is None:
+                        continue
+                    try:
+                        valor_num = float(val_bruto)
+                    except (ValueError, TypeError):
+                        continue
+                    if valor_num <= 0:
+                        continue
 
-                # Apenas metas de consumo (físico em m³) podem ocupar 'meta_ativa'
-                if eh_consumo:
-                    config["meta_ativa"] = nova_meta_obj
+                    tipo_m = str(item_m.get("tipo") or item_m.get("tipo_meta") or item_m.get("tipo-meta") or "consumo-mensal").strip()
+                    periodo_m = str(item_m.get("periodo") or item_m.get("periodo_meta") or item_m.get("periodo-meta") or periodo_global).strip()
+                    mes_ref_m = str(item_m.get("mes_referencia") or item_m.get("mes-referencia") or periodo_m[:7] or mes_ref_global).strip()
+                    eh_cons = tipo_m in TIPOS_CONSUMO
 
-                # Atualiza estrutura no mês preservando os outros tipos
-                if not isinstance(config.get("metas_por_mes"), dict):
-                    config["metas_por_mes"] = {}
-                reg_mes = config["metas_por_mes"].get(mes_ref)
-                if not isinstance(reg_mes, dict):
-                    reg_mes = {}
-                if not isinstance(reg_mes.get("por_tipo"), dict):
-                    reg_mes["por_tipo"] = {}
-                reg_mes["por_tipo"][tipo_meta] = nova_meta_obj
+                    val_litros = None
+                    if eh_cons:
+                        if item_m.get("valor_litros") is not None:
+                            try:
+                                val_litros = float(item_m["valor_litros"])
+                            except (ValueError, TypeError):
+                                val_litros = valor_num * 1000.0 if valor_num <= 500 else valor_num
+                        else:
+                            val_litros = valor_num * 1000.0 if valor_num <= 500 else valor_num
 
-                # Na raiz do mês (compatibilidade com telas legado), atualiza prioritariamente consumo
-                if eh_consumo:
-                    reg_mes["nome"] = nova_meta_obj["nome"]
-                    reg_mes["valor"] = nova_meta_obj["valor"]
-                    reg_mes["valor_litros"] = valor_litros
-                    reg_mes["periodo"] = periodo_meta
-                    reg_mes["tipo"] = tipo_meta
-                elif "valor" not in reg_mes:
-                    reg_mes["nome"] = nova_meta_obj["nome"]
-                    reg_mes["valor"] = nova_meta_obj["valor"]
-                    reg_mes["periodo"] = periodo_meta
-                    reg_mes["tipo"] = tipo_meta
+                        if valor_num > 500:
+                            valor_num = valor_num / 1000.0
 
-                config["metas_por_mes"][mes_ref] = reg_mes
-                config["solicitacao_exclusao"] = None
-                if salvar:
-                    salvar_config(config)
+                    nome_m = item_m.get("nome") or item_m.get("nome_meta") or item_m.get("nome-meta")
+                    if not nome_m:
+                        if eh_cons:
+                            nome_m = "Meta de Consumo"
+                        elif tipo_m == "gasto-maximo-mensal":
+                            nome_m = "Gasto Máximo Mensal"
+                        elif tipo_m == "economia-mensal":
+                            nome_m = "Meta de Economia"
+                        else:
+                            nome_m = "Meta Mensal"
+
+                    desc_m = str(item_m.get("descricao") or item_m.get("descricao_meta") or item_m.get("descricao-meta") or desc_global)
+
+                    nova_meta_obj = {
+                        "tipo": tipo_m,
+                        "unidade": item_m.get("unidade") or ("L" if eh_cons else "R$"),
+                        "nome": nome_m,
+                        "valor": valor_num,
+                        "valor_litros": val_litros,
+                        "periodo": periodo_m,
+                        "mes_referencia": mes_ref_m,
+                        "data_criacao": datetime.now().strftime("%Y-%m-%d"),
+                        "descricao": desc_m,
+                        "status": "ativa"
+                    }
+
+                    if not isinstance(config.get("metas_ativas_por_tipo"), dict):
+                        config["metas_ativas_por_tipo"] = {}
+                    config["metas_ativas_por_tipo"][tipo_m] = nova_meta_obj
+
+                    # Apenas metas de consumo físico viram meta_ativa
+                    if eh_cons:
+                        config["meta_ativa"] = nova_meta_obj
+
+                    if not isinstance(config.get("metas_por_mes"), dict):
+                        config["metas_por_mes"] = {}
+                    reg_mes = config["metas_por_mes"].get(mes_ref_m)
+                    if not isinstance(reg_mes, dict):
+                        reg_mes = {}
+                    if not isinstance(reg_mes.get("por_tipo"), dict):
+                        reg_mes["por_tipo"] = {}
+                    reg_mes["por_tipo"][tipo_m] = nova_meta_obj
+
+                    if eh_cons:
+                        reg_mes["nome"] = nova_meta_obj["nome"]
+                        reg_mes["valor"] = nova_meta_obj["valor"]
+                        reg_mes["valor_litros"] = val_litros
+                        reg_mes["periodo"] = periodo_m
+                        reg_mes["tipo"] = tipo_m
+                    elif "valor" not in reg_mes:
+                        reg_mes["nome"] = nova_meta_obj["nome"]
+                        reg_mes["valor"] = nova_meta_obj["valor"]
+                        reg_mes["periodo"] = periodo_m
+                        reg_mes["tipo"] = tipo_m
+
+                    config["metas_por_mes"][mes_ref_m] = reg_mes
+                    houve_alteracao = True
+
+                if houve_alteracao:
+                    config["solicitacao_exclusao"] = None
+                    if salvar:
+                        salvar_config(config)
     except Exception:
         pass
 

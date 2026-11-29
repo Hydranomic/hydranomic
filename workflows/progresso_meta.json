@@ -1,19 +1,78 @@
 {
-  "meta_ativa": false,
-  "meta_nome": null,
-  "tipo": null,
-  "limite_m3": null,
+  "meta_ativa": true,
+  "meta_nome": "Consumo Mensal",
+  "tipo": "consumo-mensal",
+  "limite_m3": 18.0,
   "consumo_atual_m3": 0.0,
   "gasto_atual_reais": 0.0,
-  "economia_atual_reais": 0.0,
+  "economia_atual_reais": 18059.27,
   "tarifa_m3": 59.6,
   "percentual_atingido": 0.0,
-  "saldo_restante_m3": null,
+  "saldo_restante_m3": 18.0,
   "situacao": "NORMAL",
   "periodo": "2026-11",
   "mes_referencia": "2026-11",
-  "metas_ativas_por_tipo": {},
-  "alertas_ativos": [],
+  "metas_ativas_por_tipo": {
+    "gasto-maximo-mensal": {
+      "tipo": "gasto-maximo-mensal",
+      "unidade": "R$",
+      "nome": "Gasto Maximo Mensal",
+      "valor": 1200.0,
+      "valor_litros": null,
+      "periodo": "2026-11",
+      "mes_referencia": "2026-11",
+      "data_criacao": "2026-11-29",
+      "descricao": "Metas simultaneas de teste",
+      "status": "ativa",
+      "valor_atual": 0.0,
+      "porcentagem": 0.0,
+      "percentual_atingido": 0.0,
+      "saldo_restante_reais": 1200.0
+    },
+    "consumo-mensal": {
+      "tipo": "consumo-mensal",
+      "unidade": "L",
+      "nome": "Consumo Mensal",
+      "valor": 18.0,
+      "valor_litros": 18000.0,
+      "periodo": "2026-11",
+      "mes_referencia": "2026-11",
+      "data_criacao": "2026-11-29",
+      "descricao": "Metas simultaneas de teste",
+      "status": "ativa",
+      "valor_atual": 0.0,
+      "valor_atual_m3": 0.0,
+      "porcentagem": 0.0,
+      "percentual_atingido": 0.0,
+      "saldo_restante_m3": 18.0
+    },
+    "economia-mensal": {
+      "tipo": "economia-mensal",
+      "unidade": "R$",
+      "nome": "Economia Mensal",
+      "valor": 300.0,
+      "valor_litros": null,
+      "periodo": "2026-11",
+      "mes_referencia": "2026-11",
+      "data_criacao": "2026-11-29",
+      "descricao": "Metas simultaneas de teste",
+      "status": "ativa",
+      "valor_atual": 18059.27,
+      "porcentagem": 6019.76,
+      "percentual_atingido": 6019.76,
+      "saldo_restante_reais": 0.0
+    }
+  },
+  "alertas_ativos": [
+    {
+      "id": "prazo_fim_mes",
+      "tipo": "prazo_proximo",
+      "severidade": "info",
+      "titulo": "Prazo de Fechamento Próximo",
+      "mensagem": "Faltam menos de 24h para o encerramento do ciclo mensal da sua meta.",
+      "timestamp": "2026-11-29T20:19:07.270813"
+    }
+  ],
   "notificacoes": {
     "notificacao_prazos": true,
     "alerta_status": true
@@ -32,5 +91,5 @@
       "alerta_status": false
     }
   },
-  "dias_restantes_mes": 14
+  "dias_restantes_mes": 1
 }

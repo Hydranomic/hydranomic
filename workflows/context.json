@@ -1,8 +1,30 @@
 {
-  "acao": "definir_meta",
-  "tipo": "gasto-maximo-mensal",
-  "unidade": "R$",
-  "nome": "Teto Financeiro",
-  "valor": 2000.0,
-  "periodo": "2026-11"
+  "acao": "definir_metas",
+  "periodo": "2026-11",
+  "mes_referencia": "2026-11",
+  "descricao": "Metas simultaneas de teste",
+  "metas": [
+    {
+      "tipo": "consumo-mensal",
+      "nome": "Consumo Mensal",
+      "unidade": "L",
+      "valor": 18.0,
+      "valor_litros": 18000.0,
+      "periodo": "2026-11"
+    },
+    {
+      "tipo": "gasto-maximo-mensal",
+      "nome": "Gasto Maximo Mensal",
+      "unidade": "R$",
+      "valor": 1200.0,
+      "periodo": "2026-11"
+    },
+    {
+      "tipo": "economia-mensal",
+      "nome": "Economia Mensal",
+      "unidade": "R$",
+      "valor": 300.0,
+      "periodo": "2026-11"
+    }
+  ]
 }
