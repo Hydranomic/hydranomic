@@ -630,6 +630,7 @@ def avaliar_progresso_meta(consumo_atual_m3: Optional[float] = None, salvar: boo
     relatorio["dias_restantes_mes"] = dias_restantes
 
     if salvar:
+        salvar_config(config)
         salvar_json(NOME_ARQUIVO_PROGRESSO, relatorio)
     return relatorio
 
