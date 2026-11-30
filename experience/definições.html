@@ -36,36 +36,16 @@ main {position:relative;z-index:1;min-height:calc(100vh - 80px);max-width:100% ;
 .item-acesso-textos strong {color:var(--secondary-color);font-size:21px;font-weight:700;line-height:1.1;} #btn-nova-meta,#btn-gerenciar-equipe {display:flex;align-items:center;justify-content:center;gap:6px;position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:160px;height:32px;padding:0 16px;background-color:var(--buton-color);border:none;border-radius:20px;box-shadow:0 2px 6px rgba(0,0,0,0.08);color:var(--secondary-color);font-family:var(--font-family);font-size:12px;font-weight:700;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s;} #btn-nova-meta:hover,#btn-gerenciar-equipe:hover {transform:translateX(-50%) translateY(-2px);box-shadow:0 4px 10px rgba(0,0,0,0.12);} #btn-gerenciar-equipe i {font-size:14px;} .btn-pilula-padrao {display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 32px;background-color:var(--buton-color);border:none;border-radius:20px;box-shadow:0 2px 6px rgba(0,0,0,0.08);color:var(--secondary-color);font-family:var(--font-family);font-size:12px;font-weight:700;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s;}
 .btn-pilula-padrao:hover {transform:translateY(-2px);box-shadow:0 4px 10px rgba(0,0,0,0.12);} .card-definicoes-meio {min-height:180px;padding:34px 30px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;} .card-definicoes-meio > h1 {margin:0;color:var(--secondary-color);font-size:16px;font-weight:700;} .card-definicoes-meio > h3 {margin:6px 0 20px;color:#68645d;font-size:13px;font-weight:400;} .area-relatorios {width:100%;min-height:180px;padding:24px 36px 20px;background-color:#fff;border-radius:14px;box-shadow:0 3px 12px rgba(0,0,0,0.05);}
 .area-relatorios > h1 {margin:0 0 16px;color:var(--secondary-color);font-size:16px;font-weight:700;} .item-relatorio-recente {display:flex;align-items:center;gap:14px;padding-bottom:14px;border-bottom:1px solid #e2e8f0;} .icone-relatorio-recente {width:36px;height:36px;border-radius:6px;border:1px solid #a8c4de;display:flex;align-items:center;justify-content:center;color:var(--secondary-color);font-size:17px;} .textos-relatorio-recente h4 {margin:0;font-size:13.5px;font-weight:700;color:#202b33;} .textos-relatorio-recente p {margin:2px 0 0;font-size:12px;color:#7a94a8;}
-button-ver-relatorio {display:flex;align-items:center;justify-content:center;width:198px;margin:18px auto 0;height:32px;padding:0 25px;background-color:var(--buton-color);border:none;border-radius:20px;box-shadow:0 2px 6px rgba(0,0,0,0.08);color:var(--secondary-color);font-family:var(--font-family);font-size:12px;font-weight:700;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s;} button-ver-relatorio:hover {transform:translateY(-2px);box-shadow:0 4px 10px rgba(0,0,0,0.12);} .nova-meta {display:none;position:fixed;inset:0;align-items:center;justify-content:center;background-color:rgba(0,0,0,0.35);z-index:1000;}
-.modal-conteudo-metas {width:640px;max-width:92%;max-height:90vh;overflow-y:auto;padding:26px 30px 22px;background-color:#fff;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,0.20);display:flex;flex-direction:column;gap:13px;}
-.topo-modal-metas h1 {margin:0;font-size:18px;font-weight:700;color:var(--secondary-color);display:flex;align-items:center;gap:8px;}
-.topo-modal-metas h3.subtitulo {font-size:12.5px;color:#666;font-weight:400;margin:3px 0 0;}
-.campo-periodo-geral {display:flex;flex-direction:column;gap:4px;}
-.campo-periodo-geral label {font-size:12px;font-weight:700;color:var(--secondary-color);display:flex;align-items:center;gap:6px;}
-.campo-periodo-geral input {width:100%;height:36px;padding:0 12px;border:1px solid #c8d9e8;border-radius:7px;font-family:var(--font-family);font-size:12.5px;color:#202b33;outline:none;}
-.campo-periodo-geral input:focus {border-color:var(--secondary-color);}
-.grade-metas-cards {display:flex;flex-direction:column;gap:10px;}
-.card-meta-box {background-color:#f7faff;border:1px solid #d4e2ed;border-radius:10px;padding:11px 14px;display:flex;flex-direction:column;gap:7px;transition:all 0.2s ease;}
-.card-meta-box:focus-within {border-color:var(--secondary-color);background-color:#f0f6fc;}
-.card-meta-header {display:flex;align-items:center;justify-content:space-between;}
-.card-meta-titulo {display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--secondary-color);}
-.card-meta-titulo i {font-size:15px;}
-.badge-meta-tipo {font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:10px;background-color:#cfe1f4;color:#205988;}
-.card-meta-campos {display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-.bloco-input-meta {display:flex;flex-direction:column;gap:3px;}
-.bloco-input-meta label {color:#555;font-size:11.5px;font-weight:600;}
-.bloco-input-meta input {width:100%;height:34px;padding:0 10px;background-color:#fff;border:1px solid #c8d9e8;border-radius:6px;outline:none;color:#333;font-family:var(--font-family);font-size:12px;}
-.bloco-input-meta input:focus {border-color:var(--secondary-color);}
-.meta-dica-texto {font-size:11px;color:#7a94a8;}
-.campo-descricao-metas {display:flex;flex-direction:column;gap:4px;}
-.campo-descricao-metas label {color:#555;font-size:12px;font-weight:600;}
-.campo-descricao-metas label span {font-weight:400;color:#888;}
-.campo-descricao-metas textarea {width:100%;height:52px;padding:8px 10px;border:1px solid #c8d9e8;border-radius:6px;font-family:var(--font-family);font-size:12px;color:#444;outline:none;resize:vertical;}
-.campo-descricao-metas textarea:focus {border-color:var(--secondary-color);}
-.botoes-modal-metas {display:flex;justify-content:flex-end;gap:10px;margin-top:4px;}
-.modal-conteudo {width:520px;max-width:90%;padding:28px 34px 24px;background-color:#fff;border-radius:10px;box-shadow:0 5px 20px rgba(0,0,0,0.20);display:grid;grid-template-columns:1fr 1fr;column-gap:20px;row-gap:10px;} .modal-conteudo h1 {grid-column:1 / 3;margin:0;font-size:18px;color:#205988;}
-.modal-conteudo h3 {font-size:13px;color:black;margin:0;} .modal-conteudo h1 + h3 {grid-column:1 / 3;color:#666;font-weight:400;margin-bottom:15px;} .modal-conteudo label {display:block;margin:14px 0 5px;color:#555;font-size:12px;font-weight:600;} .modal-conteudo input,.modal-conteudo select,.modal-conteudo textarea {width:100%;padding:9px 10px;background-color:#fff;border:1px solid #c8c8c8;border-radius:6px;outline:none;color:#555;font-family:var(--font-family);font-size:12px;} .modal-conteudo textarea {grid-column:1 / 3;height:100px;resize:vertical;}
-.botoes-modal {grid-column:1 / 3;display:flex;justify-content:flex-end;gap:10px;margin-top:20px;} .gerenciar-equipe {display:none;position:fixed;inset:0;align-items:center;justify-content:center;background-color:rgba(0,0,0,0.20);z-index:1000;} .modal-conteudo-equipe {width:600px;max-width:95%;min-height:440px;padding:24px 22px 60px;background-color:#fff;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,0.12);position:relative;} .modal-conteudo-equipe h1 {margin:0;color:var(--secondary-color);font-size:18px;font-weight:700;line-height:1.2;display:flex;align-items:center;gap:9px;} .modal-conteudo-equipe h1::before {content:"\F4DA";font-family:"bootstrap-icons";color:var(--secondary-color);font-size:25px;line-height:1;}
+button-ver-relatorio {display:flex;align-items:center;justify-content:center;width:198px;margin:18px auto 0;height:32px;padding:0 25px;background-color:var(--buton-color);border:none;border-radius:20px;box-shadow:0 2px 6px rgba(0,0,0,0.08);color:var(--secondary-color);font-family:var(--font-family);font-size:12px;font-weight:700;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s;} button-ver-relatorio:hover {transform:translateY(-2px);box-shadow:0 4px 10px rgba(0,0,0,0.12);} .nova-meta {display:none;position:fixed;inset:0;align-items:center;justify-content:center;background-color:rgba(0,0,0,0.30);z-index:1000;}
+.modal-conteudo {width:460px;max-width:92%;max-height:92vh;overflow-y:auto;padding:28px 32px 24px;background-color:#fff;border-radius:12px;box-shadow:0 5px 20px rgba(0,0,0,0.18);display:flex;flex-direction:column;gap:12px;}
+.modal-conteudo h1 {margin:0;font-size:18px;font-weight:700;color:var(--secondary-color);}
+.modal-conteudo h3.subtitulo {margin:-6px 0 2px;font-size:13px;color:#666;font-weight:400;}
+.campo-modal {display:flex;flex-direction:column;gap:5px;}
+.campo-modal label {color:#555;font-size:12px;font-weight:600;}
+.campo-modal input,.campo-modal textarea {width:100%;height:36px;padding:0 10px;background-color:#fff;border:1px solid #c8d9e8;border-radius:6px;outline:none;color:#333;font-family:var(--font-family);font-size:12.5px;transition:border-color 0.2s;}
+.campo-modal textarea {height:54px;padding:8px 10px;resize:vertical;}
+.campo-modal input:focus,.campo-modal textarea:focus {border-color:var(--secondary-color);}
+.botoes-modal {display:flex;justify-content:flex-end;gap:10px;margin-top:6px;} .gerenciar-equipe {display:none;position:fixed;inset:0;align-items:center;justify-content:center;background-color:rgba(0,0,0,0.20);z-index:1000;} .modal-conteudo-equipe {width:600px;max-width:95%;min-height:440px;padding:24px 22px 60px;background-color:#fff;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,0.12);position:relative;} .modal-conteudo-equipe h1 {margin:0;color:var(--secondary-color);font-size:18px;font-weight:700;line-height:1.2;display:flex;align-items:center;gap:9px;} .modal-conteudo-equipe h1::before {content:"\F4DA";font-family:"bootstrap-icons";color:var(--secondary-color);font-size:25px;line-height:1;}
 .modal-conteudo-equipe h3 {margin:6px 0 18px;color:#666666;font-size:13px;font-weight:400;line-height:1.3;} .acoes-equipe {display:flex;align-items:center;justify-content:space-between;width:100%;margin-bottom:14px;gap:10px;} .wrapper-busca-funcionario {position:relative;width:220px;} .input-buscar-funcionario {width:220px;height:35px;padding:0 10px 0 32px;background-color:#fff;border:1px solid #d9d9d9;border-radius:6px;color:#333;font-family:var(--font-family);font-size:12px;outline:none;} .input-buscar-funcionario:focus {border-color:var(--secondary-color);}
 .icone-lupa-busca {position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#bdbdbd;font-size:14px;pointer-events:none;} button-adicionar-funcionario {display:flex;align-items:center;justify-content:center;width:163px;height:35px;padding:0;background-color:var(--secondary-color);border:1px solid var(--secondary-color);border-radius:6px;color:#fff;font-family:var(--font-family);font-size:12px;font-weight:700;cursor:pointer;transition:0.2s;} button-adicionar-funcionario:hover {opacity:0.9;} .modal-conteudo-equipe table {width:100%;border-collapse:separate;border-spacing:0;border:1px solid #d5d5d5;border-radius:12px;overflow:hidden;} .modal-conteudo-equipe th {height:38px;padding:0 15px;background-color:#cfe1f4;color:#205988;text-align:left;font-size:12px;font-weight:700;border:none;}
 .modal-conteudo-equipe th:nth-child(1) {width:25%;} .modal-conteudo-equipe th:nth-child(2) {width:22%;} .modal-conteudo-equipe th:nth-child(3) {width:41%;} .modal-conteudo-equipe th:nth-child(4) {width:12%;text-align:center;} .modal-conteudo-equipe td {height:38px;padding:0 15px;background-color:#fff;color:#555555;font-size:12px;border-bottom:1px solid #d5d5d5;}
@@ -86,7 +66,7 @@ button-ver-relatorio {display:flex;align-items:center;justify-content:center;wid
 .tabela-responsiva-wrapper {width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:16px;} .tabela-responsiva-wrapper table {min-width:480px;}
 @media (max-width:992px) {main {padding:24px 3% 36px;}.linha-dupla-cards {flex-direction:column;gap:16px;}.area-metas-financeiras,.status-equipe,.card-definicoes-meio {width:100%;min-height:auto;}}
 @media (max-width:767px) {.linha-dupla-cards {display:flex;flex-direction:column;gap:16px;}.area-metas-financeiras,.status-equipe,.card-definicoes-meio {width:100%;margin-bottom:0;}.linha-item-meta {padding:0 16px;}.separador-meta {margin:12px 16px;}.area-relatorios {padding:20px 18px 18px;}.card-definicoes-meio {padding:28px 18px 20px;}}
-@media (max-width:600px) {main > h1 {font-size:22px;}main > h2 {font-size:13px;margin-bottom:16px;}.status-equipe {padding:20px 18px 64px;}.status-equipe-titulo {font-size:16px;margin-bottom:14px;}.status-linha-topo {gap:12px;}.bloco-func-ativos {min-width:auto;}.num-destaque-status {font-size:28px;}.grade-cargos-equipe {gap:8px;}.card-cargo-box {padding:8px 10px;}.card-cargo-box strong {font-size:19px;}.status-linha-acesso {gap:12px;}.item-acesso-status i {font-size:20px;}.item-acesso-textos strong {font-size:17px;}.modal-conteudo,.modal-conteudo-metas,.modal-conteudo-equipe,.modal-conteudo-tarifa,.modal-conteudo-adicionar-funcionario,.modal-conteudo-historico-contas,.adicionar-conta {width:95% !important;max-width:95% !important;padding:24px 18px 20px !important;min-height:auto !important;max-height:92vh !important;overflow-y:auto !important;}.modal-conteudo {grid-template-columns:1fr !important;}.modal-conteudo h1,.modal-conteudo h1 + h3 {grid-column:1 / -1 !important;}.card-meta-campos {grid-template-columns:1fr !important;}.acoes-equipe {flex-direction:column;align-items:stretch;gap:10px;}.wrapper-busca-funcionario,.input-buscar-funcionario {width:100% !important;}button-adicionar-funcionario {width:100% !important;text-align:center;justify-content:center;}}
+@media (max-width:600px) {main > h1 {font-size:22px;}main > h2 {font-size:13px;margin-bottom:16px;}.status-equipe {padding:20px 18px 64px;}.status-equipe-titulo {font-size:16px;margin-bottom:14px;}.status-linha-topo {gap:12px;}.bloco-func-ativos {min-width:auto;}.num-destaque-status {font-size:28px;}.grade-cargos-equipe {gap:8px;}.card-cargo-box {padding:8px 10px;}.card-cargo-box strong {font-size:19px;}.status-linha-acesso {gap:12px;}.item-acesso-status i {font-size:20px;}.item-acesso-textos strong {font-size:17px;}.modal-conteudo,.modal-conteudo-equipe,.modal-conteudo-tarifa,.modal-conteudo-adicionar-funcionario,.modal-conteudo-historico-contas,.adicionar-conta {width:95% !important;max-width:95% !important;padding:24px 18px 20px !important;min-height:auto !important;max-height:92vh !important;overflow-y:auto !important;}.acoes-equipe {flex-direction:column;align-items:stretch;gap:10px;}.wrapper-busca-funcionario,.input-buscar-funcionario {width:100% !important;}button-adicionar-funcionario {width:100% !important;text-align:center;justify-content:center;}}
 @media (max-width:440px) {.status-linha-topo {flex-wrap:wrap;gap:10px;}.bloco-func-ativos {width:100%;margin-bottom:4px;}.status-linha-topo .divisor-vertical-status {display:none;}.grade-cargos-equipe {width:100%;}.status-linha-acesso {flex-direction:column;align-items:flex-start;gap:10px;}.status-linha-acesso .divisor-vertical-status {display:none;}.item-acesso-status {width:100%;}}
 </style>
 </head>
@@ -178,91 +158,40 @@ button-ver-relatorio {display:flex;align-items:center;justify-content:center;wid
         <button-ver-relatorio onclick="window.location.href='https://hydranomic.kadly.com.br/relatorio'">Ver todos os relatórios</button-ver-relatorio>
     </section>
     <section class="nova-meta" id="modal-nova-meta">
-        <div class="modal-conteudo-metas">
-            <div class="topo-modal-metas">
-                <h1 id="titulo-modal-nova-meta"><i class="bi bi-bullseye"></i> Definir Metas do Sistema</h1>
-                <h3 class="subtitulo" id="subtitulo-modal-nova-meta">Instancie as 3 metas (consumo, gasto e economia) em uma única operação</h3>
-            </div>
+        <div class="modal-conteudo">
+            <h1 id="titulo-modal-nova-meta">Definir Metas</h1>
+            <h3 class="subtitulo" id="subtitulo-modal-nova-meta">Preencha os valores para o período de vigência</h3>
 
-            <div class="campo-periodo-geral">
-                <label for="periodo-meta"><i class="bi bi-calendar3"></i> Mês de referência das metas</label>
+            <input type="hidden" id="nome-meta-economia" value="Economia Mensal">
+            <input type="hidden" id="nome-meta-gasto" value="Gasto Máximo Mensal">
+            <input type="hidden" id="nome-meta-consumo" value="Consumo Mensal">
+
+            <div class="campo-modal">
+                <label for="periodo-meta">Mês de referência</label>
                 <input type="month" name="periodo-meta" id="periodo-meta" required>
             </div>
 
-            <div class="grade-metas-cards">
-                <!-- 1. Meta de Economia Mensal -->
-                <div class="card-meta-box">
-                    <div class="card-meta-header">
-                        <div class="card-meta-titulo">
-                            <i class="bi bi-cash-coin" style="color:var(--secondary-color);"></i>
-                            <span>Economia Mensal</span>
-                        </div>
-                        <span class="badge-meta-tipo">Financeira</span>
-                    </div>
-                    <div class="card-meta-campos">
-                        <div class="bloco-input-meta">
-                            <label for="nome-meta-economia">Nome da meta</label>
-                            <input type="text" id="nome-meta-economia" value="Economia Mensal" placeholder="Ex: Economia Mensal">
-                        </div>
-                        <div class="bloco-input-meta">
-                            <label for="valor-meta-economia">Valor pretendido (R$)</label>
-                            <input type="number" id="valor-meta-economia" placeholder="R$ 0,00" min="0" step="any">
-                        </div>
-                    </div>
-                    <small class="meta-dica-texto">Meta financeira de economia em relação ao histórico de consumo.</small>
-                </div>
-
-                <!-- 2. Meta de Gasto Máximo Mensal -->
-                <div class="card-meta-box">
-                    <div class="card-meta-header">
-                        <div class="card-meta-titulo">
-                            <i class="bi bi-wallet2" style="color:var(--secondary-color);"></i>
-                            <span>Gasto Máximo Mensal</span>
-                        </div>
-                        <span class="badge-meta-tipo">Financeira</span>
-                    </div>
-                    <div class="card-meta-campos">
-                        <div class="bloco-input-meta">
-                            <label for="nome-meta-gasto">Nome da meta</label>
-                            <input type="text" id="nome-meta-gasto" value="Gasto Máximo Mensal" placeholder="Ex: Gasto Máximo Mensal">
-                        </div>
-                        <div class="bloco-input-meta">
-                            <label for="valor-meta-gasto">Teto financeiro (R$)</label>
-                            <input type="number" id="valor-meta-gasto" placeholder="R$ 0,00" min="0" step="any">
-                        </div>
-                    </div>
-                    <small class="meta-dica-texto">Limite financeiro máximo da fatura para o mês de vigência.</small>
-                </div>
-
-                <!-- 3. Meta de Consumo Mensal -->
-                <div class="card-meta-box">
-                    <div class="card-meta-header">
-                        <div class="card-meta-titulo">
-                            <i class="bi bi-droplet-half" style="color:var(--secondary-color);"></i>
-                            <span>Consumo Mensal</span>
-                        </div>
-                        <span class="badge-meta-tipo">Consumo Físico</span>
-                    </div>
-                    <div class="card-meta-campos">
-                        <div class="bloco-input-meta">
-                            <label for="nome-meta-consumo">Nome da meta</label>
-                            <input type="text" id="nome-meta-consumo" value="Consumo Mensal" placeholder="Ex: Consumo Mensal">
-                        </div>
-                        <div class="bloco-input-meta">
-                            <label for="valor-meta-consumo">Meta em Litros (L)</label>
-                            <input type="number" id="valor-meta-consumo" placeholder="Ex: 18000" min="0" step="any">
-                        </div>
-                    </div>
-                    <small class="meta-dica-texto">Volume medido em litros (ex: 18.000 L equivalem a 18 m³).</small>
-                </div>
+            <div class="campo-modal">
+                <label for="valor-meta-consumo">Meta de consumo (Litros)</label>
+                <input type="number" id="valor-meta-consumo" placeholder="Ex: 20000" min="0" step="any">
             </div>
 
-            <div class="campo-descricao-metas">
-                <label for="descricao-meta">Descrição / Observações <span>(opcional)</span></label>
-                <textarea name="descricao-meta" id="descricao-meta" placeholder="Descreva os objetivos ou contexto dessas metas..."></textarea>
+            <div class="campo-modal">
+                <label for="valor-meta-gasto">Meta de gasto máximo (R$)</label>
+                <input type="number" id="valor-meta-gasto" placeholder="Ex: 20000,00" min="0" step="any">
             </div>
 
-            <div class="botoes-modal-metas">
+            <div class="campo-modal">
+                <label for="valor-meta-economia">Meta de economia (R$)</label>
+                <input type="number" id="valor-meta-economia" placeholder="Ex: 3000,00" min="0" step="any">
+            </div>
+
+            <div class="campo-modal">
+                <label for="descricao-meta">Descrição / Observações</label>
+                <textarea name="descricao-meta" id="descricao-meta" placeholder="Observações adicionais (opcional)..."></textarea>
+            </div>
+
+            <div class="botoes-modal">
                 <button id="btn-cancelar-meta" type="button">Cancelar</button>
                 <button id="btn-criar-meta" type="button">Salvar metas</button>
             </div>
