@@ -796,9 +796,13 @@ function registrarMetaNaVariavel(m) {
                 if (!rMetas) rMetas = await fetch("https://hydranomic.kadly.com.br/definicoes?metas=1&_t=" + ts, { credentials: "include", cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
                 const linhas = Array.isArray(rMetas) ? rMetas : (rMetas && rMetas.items ? rMetas.items : []);
                 if (linhas.length) {
-                    linhas.forEach(row => {
+                    linhas.slice().sort((a, b) => {
+                        const tA = new Date(a.updatedAt || a.createdAt || 0).getTime();
+                        const tB = new Date(b.updatedAt || b.createdAt || 0).getTime();
+                        return tA - tB;
+                    }).forEach(row => {
                         const tm = row.tipo_meta || row.tipo;
-                        const ref = String(row.mes_referencia || row.periodo || "").slice(0, 7);
+                        const ref = String(row.mes_referencia || row.periodo || "").trim().slice(0, 7);
                         const v = Number(row.valor);
                         if (!tm || isNaN(v)) return;
                         const ehC = tm === "consumo-mensal";

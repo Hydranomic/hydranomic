@@ -456,18 +456,23 @@
             const URL_META     = 'https://files.wnology.io/6a7df1ea72e58afcb00daed0/progresso_meta.json';
             const URL_CONSUMO  = 'https://files.wnology.io/6a7df1ea72e58afcb00daed0/consumo_mes.json';
             const URL_SUMARIO  = 'https://files.wnology.io/6a7df1ea72e58afcb00daed0/sumario_execucao.json';
+            const URL_API_METAS = 'https://hydranomic.kadly.com.br/api/metas';
+
             const buscarJson = (url, nome) =>
                 fetch(`${url}?_t=${timestamp}`, { cache: "no-store" })
                     .then(r => r.ok ? r.json() : null)
                     .catch(e => { console.warn(`[WEGnology Files] ${nome}:`, e.message); return null; });
             try {
-                const [resConfig, resGrafico, resPrevisao, resMeta, resConsumo, resSumario] = await Promise.all([
+                const [resConfig, resGrafico, resPrevisao, resMeta, resConsumo, resSumario, resApiMetas] = await Promise.all([
                     buscarJson(URL_CONFIG, 'config.json'),
                     buscarJson(URL_GRAFICO, 'grafico_anual.json'),
                     buscarJson(URL_PREVISAO, 'previsao_ml.json'),
                     buscarJson(URL_META, 'progresso_meta.json'),
                     buscarJson(URL_CONSUMO, 'consumo_mes.json'),
-                    buscarJson(URL_SUMARIO, 'sumario_execucao.json')
+                    buscarJson(URL_SUMARIO, 'sumario_execucao.json'),
+                    fetch(`${URL_API_METAS}?_t=${timestamp}`, { credentials: "include", cache: "no-store" })
+                        .then(r => r.ok ? r.json() : null)
+                        .catch(() => null)
                 ]);
                 if (resGrafico && Array.isArray(resGrafico.meses)) {
                     const rotulos = resGrafico.meses.map(m => m.rotulo || ('Mês ' + m.mes));
@@ -534,20 +539,65 @@
                 if (elConsumoTotal && consumoTotalM3 != null) {
                     elConsumoTotal.textContent = Number(consumoTotalM3).toFixed(2) + ' m³';
                 }
-                // Metas Alvo (Consumo e Gasto Máximo)
-                const metaM3 = resMeta?.limite_m3
-                    ?? resMeta?.metas_ativas_por_tipo?.['consumo-mensal']?.valor
-                    ?? resConfig?.meta_ativa?.valor
-                    ?? resConfig?.metas_ativas_por_tipo?.['consumo-mensal']?.valor
-                    ?? resMeta?.meta_consumo_m3
-                    ?? resSumario?.meta_consumo_m3
-                    ?? null;
 
-                const metaReais = resMeta?.metas_ativas_por_tipo?.['gasto-maximo-mensal']?.valor
-                    ?? resConfig?.metas_ativas_por_tipo?.['gasto-maximo-mensal']?.valor
-                    ?? resMeta?.meta_gasto_reais
-                    ?? resMeta?.meta_mensal_reais
-                    ?? (metaM3 != null && Number(metaM3) > 0 ? Number(metaM3) * tarifaBase : null);
+                // Resolução das Metas Alvo (Ordenação cronológica para garantir o último registro da Data Table)
+                const linhasMetasApi = Array.isArray(resApiMetas)
+                    ? resApiMetas
+                    : (resApiMetas && Array.isArray(resApiMetas.items) ? resApiMetas.items : []);
+
+                const metasApiPorTipo = {};
+                if (linhasMetasApi.length > 0) {
+                    linhasMetasApi.slice().sort((a, b) => {
+                        const tA = new Date(a.updatedAt || a.createdAt || 0).getTime();
+                        const tB = new Date(b.updatedAt || b.createdAt || 0).getTime();
+                        return tA - tB;
+                    }).forEach(row => {
+                        const tm = row.tipo_meta || row.tipo;
+                        if (!tm || row.valor == null) return;
+                        metasApiPorTipo[tm] = row;
+                    });
+                }
+
+                const metaConsumoApi = metasApiPorTipo['consumo-mensal'] || null;
+                const metaGastoApi = metasApiPorTipo['gasto-maximo-mensal'] || null;
+
+                // 1. Meta de Consumo (m³)
+                let metaM3 = null;
+                if (metaConsumoApi && metaConsumoApi.valor != null) {
+                    const v = Number(metaConsumoApi.valor);
+                    metaM3 = v > 500 ? (v / 1000) : v;
+                } else if (resConfig?.metas_ativas_por_tipo?.['consumo-mensal']?.valor != null) {
+                    const v = Number(resConfig.metas_ativas_por_tipo['consumo-mensal'].valor);
+                    metaM3 = v > 500 ? (v / 1000) : v;
+                } else if (resConfig?.meta_ativa?.valor != null) {
+                    const v = Number(resConfig.meta_ativa.valor);
+                    metaM3 = v > 500 ? (v / 1000) : v;
+                } else if (resMeta?.metas_ativas_por_tipo?.['consumo-mensal']?.valor != null) {
+                    const v = Number(resMeta.metas_ativas_por_tipo['consumo-mensal'].valor);
+                    metaM3 = v > 500 ? (v / 1000) : v;
+                } else if (resMeta?.limite_m3 != null) {
+                    metaM3 = Number(resMeta.limite_m3);
+                } else if (resMeta?.meta_consumo_m3 != null) {
+                    metaM3 = Number(resMeta.meta_consumo_m3);
+                } else if (resSumario?.meta_consumo_m3 != null) {
+                    metaM3 = Number(resSumario.meta_consumo_m3);
+                }
+
+                // 2. Meta de Gasto (R$)
+                let metaReais = null;
+                if (metaGastoApi && metaGastoApi.valor != null) {
+                    metaReais = Number(metaGastoApi.valor);
+                } else if (resConfig?.metas_ativas_por_tipo?.['gasto-maximo-mensal']?.valor != null) {
+                    metaReais = Number(resConfig.metas_ativas_por_tipo['gasto-maximo-mensal'].valor);
+                } else if (resMeta?.metas_ativas_por_tipo?.['gasto-maximo-mensal']?.valor != null) {
+                    metaReais = Number(resMeta.metas_ativas_por_tipo['gasto-maximo-mensal'].valor);
+                } else if (resMeta?.meta_gasto_reais != null) {
+                    metaReais = Number(resMeta.meta_gasto_reais);
+                } else if (resMeta?.meta_mensal_reais != null) {
+                    metaReais = Number(resMeta.meta_mensal_reais);
+                } else if (metaM3 != null && Number(metaM3) > 0) {
+                    metaReais = Number(metaM3) * tarifaBase;
+                }
 
                 const elMetaGastoAlvo = document.getElementById('meta-gasto-alvo');
                 if (elMetaGastoAlvo) {
