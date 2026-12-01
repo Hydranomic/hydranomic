@@ -1,13 +1,13 @@
 {
   "status": "sucesso",
   "mes_atual": "2026-11",
-  "consumo_mes_acumulado_m3": 0.0,
-  "previsao_proximo_mes_m3": 0.0,
-  "fatura_estimada_reais": 0.0,
-  "data_treinamento_ml": "2026-11-16T22:27:26.920113",
+  "consumo_mes_acumulado_m3": 258.1,
+  "previsao_proximo_mes_m3": 309.64,
+  "fatura_estimada_reais": 18454.31,
+  "data_treinamento_ml": "2026-11-30T21:15:00.000000",
   "ano_grafico": 2026,
   "meta_status": "NORMAL",
-  "vazao_atual_m3h": 0.0,
+  "vazao_atual_m3h": 0.42,
   "alertas_ativos": [],
   "notificacoes": {
     "notificacao_prazos": true,

@@ -1,48 +1,40 @@
 [
-
-    {
+  {
     "id": "2026-01",
     "unidade_consumidora": 14079,
     "categoria": "COMERCIAL",
     "consumo_m3": 150
-    },
-
-    {
+  },
+  {
     "id": "2026-02",
     "unidade_consumidora": 14079,
     "categoria": "COMERCIAL",
     "consumo_m3": 267
-    },
-
-    {
+  },
+  {
     "id": "2026-03",
     "unidade_consumidora": 14079,
     "categoria": "COMERCIAL",
     "consumo_m3": 349
-    },
-
-    {
+  },
+  {
     "id": "2026-04",
     "unidade_consumidora": 14079,
     "categoria": "COMERCIAL",
     "consumo_m3": 361
-    },
-
-    {
+  },
+  {
     "id": "2026-05",
     "unidade_consumidora": 14079,
     "categoria": "COMERCIAL",
     "consumo_m3": 351
-    },
-
-    {
+  },
+  {
     "id": "2026-06",
     "unidade_consumidora": 14079,
     "categoria": "COMERCIAL",
     "consumo_m3": 352
-    },
-   
-    
+  },
   {
     "id": "2026-07",
     "unidade_consumidora": 14079,
@@ -53,7 +45,6 @@
     "valor_tratamento": 5090.62,
     "consumo_m3": 291
   },
-
   {
     "id": "2026-08",
     "unidade_consumidora": 14079,
@@ -63,6 +54,19 @@
     "valor_esgoto": 6599.08,
     "valor_tratamento": 6405.83,
     "consumo_m3": 358
+  },
+  {
+    "id": "2026-10",
+    "unidade_consumidora": 14079,
+    "categoria": "COMERCIAL",
+    "consumo_m3": 273.0,
+    "valor_total": 16270.8
+  },
+  {
+    "id": "2026-11",
+    "unidade_consumidora": 14079,
+    "categoria": "COMERCIAL",
+    "consumo_m3": 258.1,
+    "valor_total": 15382.76
   }
-
 ]

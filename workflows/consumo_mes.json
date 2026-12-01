@@ -1,12 +1,253 @@
 {
   "mes_referencia": "2026-11",
   "unidade_consumidora": 14079,
-  "consumo_acumulado_mes_m3": 0.0,
-  "vazao_atual_m3h": 0.0,
+  "consumo_acumulado_mes_m3": 258.1,
+  "vazao_atual_m3h": 0.42,
   "ultima_leitura": {
-    "pulsos": 0.0,
-    "timestamp": "2026-11-16T22:27:26.920113",
-    "vazao_calculada_m3h": 0.0
+    "pulsos": 258100.0,
+    "timestamp": "2026-11-30T21:15:00.000000",
+    "vazao_calculada_m3h": 0.42
   },
-  "dias": []
+  "dias": [
+    {
+      "dia": 1,
+      "data": "2026-11-01",
+      "consumo_m3": 5.85,
+      "consumo_litros": 5850.0,
+      "custo_reais": 348.66,
+      "variacao_diaria_pct": 0.0
+    },
+    {
+      "dia": 2,
+      "data": "2026-11-02",
+      "consumo_m3": 6.4,
+      "consumo_litros": 6400.0,
+      "custo_reais": 381.44,
+      "variacao_diaria_pct": 9.4
+    },
+    {
+      "dia": 3,
+      "data": "2026-11-03",
+      "consumo_m3": 9.45,
+      "consumo_litros": 9450.0,
+      "custo_reais": 563.22,
+      "variacao_diaria_pct": 47.66
+    },
+    {
+      "dia": 4,
+      "data": "2026-11-04",
+      "consumo_m3": 10.15,
+      "consumo_litros": 10150.0,
+      "custo_reais": 604.94,
+      "variacao_diaria_pct": 7.41
+    },
+    {
+      "dia": 5,
+      "data": "2026-11-05",
+      "consumo_m3": 9.8,
+      "consumo_litros": 9800.0,
+      "custo_reais": 584.08,
+      "variacao_diaria_pct": -3.45
+    },
+    {
+      "dia": 6,
+      "data": "2026-11-06",
+      "consumo_m3": 11.35,
+      "consumo_litros": 11350.0,
+      "custo_reais": 676.46,
+      "variacao_diaria_pct": 15.82
+    },
+    {
+      "dia": 7,
+      "data": "2026-11-07",
+      "consumo_m3": 6.9,
+      "consumo_litros": 6900.0,
+      "custo_reais": 411.24,
+      "variacao_diaria_pct": -39.21
+    },
+    {
+      "dia": 8,
+      "data": "2026-11-08",
+      "consumo_m3": 5.6,
+      "consumo_litros": 5600.0,
+      "custo_reais": 333.76,
+      "variacao_diaria_pct": -18.84
+    },
+    {
+      "dia": 9,
+      "data": "2026-11-09",
+      "consumo_m3": 9.2,
+      "consumo_litros": 9200.0,
+      "custo_reais": 548.32,
+      "variacao_diaria_pct": 64.29
+    },
+    {
+      "dia": 10,
+      "data": "2026-11-10",
+      "consumo_m3": 8.85,
+      "consumo_litros": 8850.0,
+      "custo_reais": 527.46,
+      "variacao_diaria_pct": -3.8
+    },
+    {
+      "dia": 11,
+      "data": "2026-11-11",
+      "consumo_m3": 10.4,
+      "consumo_litros": 10400.0,
+      "custo_reais": 619.84,
+      "variacao_diaria_pct": 17.51
+    },
+    {
+      "dia": 12,
+      "data": "2026-11-12",
+      "consumo_m3": 9.65,
+      "consumo_litros": 9650.0,
+      "custo_reais": 575.14,
+      "variacao_diaria_pct": -7.21
+    },
+    {
+      "dia": 13,
+      "data": "2026-11-13",
+      "consumo_m3": 10.25,
+      "consumo_litros": 10250.0,
+      "custo_reais": 610.9,
+      "variacao_diaria_pct": 6.22
+    },
+    {
+      "dia": 14,
+      "data": "2026-11-14",
+      "consumo_m3": 7.15,
+      "consumo_litros": 7150.0,
+      "custo_reais": 426.14,
+      "variacao_diaria_pct": -30.24
+    },
+    {
+      "dia": 15,
+      "data": "2026-11-15",
+      "consumo_m3": 5.9,
+      "consumo_litros": 5900.0,
+      "custo_reais": 351.64,
+      "variacao_diaria_pct": -17.48
+    },
+    {
+      "dia": 16,
+      "data": "2026-11-16",
+      "consumo_m3": 9.1,
+      "consumo_litros": 9100.0,
+      "custo_reais": 542.36,
+      "variacao_diaria_pct": 54.24
+    },
+    {
+      "dia": 17,
+      "data": "2026-11-17",
+      "consumo_m3": 11.8,
+      "consumo_litros": 11800.0,
+      "custo_reais": 703.28,
+      "variacao_diaria_pct": 29.67
+    },
+    {
+      "dia": 18,
+      "data": "2026-11-18",
+      "consumo_m3": 9.55,
+      "consumo_litros": 9550.0,
+      "custo_reais": 569.18,
+      "variacao_diaria_pct": -19.07
+    },
+    {
+      "dia": 19,
+      "data": "2026-11-19",
+      "consumo_m3": 8.9,
+      "consumo_litros": 8900.0,
+      "custo_reais": 530.44,
+      "variacao_diaria_pct": -6.81
+    },
+    {
+      "dia": 20,
+      "data": "2026-11-20",
+      "consumo_m3": 6.75,
+      "consumo_litros": 6750.0,
+      "custo_reais": 402.3,
+      "variacao_diaria_pct": -24.16
+    },
+    {
+      "dia": 21,
+      "data": "2026-11-21",
+      "consumo_m3": 6.45,
+      "consumo_litros": 6450.0,
+      "custo_reais": 384.42,
+      "variacao_diaria_pct": -4.44
+    },
+    {
+      "dia": 22,
+      "data": "2026-11-22",
+      "consumo_m3": 5.7,
+      "consumo_litros": 5700.0,
+      "custo_reais": 339.72,
+      "variacao_diaria_pct": -11.63
+    },
+    {
+      "dia": 23,
+      "data": "2026-11-23",
+      "consumo_m3": 9.3,
+      "consumo_litros": 9300.0,
+      "custo_reais": 554.28,
+      "variacao_diaria_pct": 63.16
+    },
+    {
+      "dia": 24,
+      "data": "2026-11-24",
+      "consumo_m3": 10.1,
+      "consumo_litros": 10100.0,
+      "custo_reais": 601.96,
+      "variacao_diaria_pct": 8.6
+    },
+    {
+      "dia": 25,
+      "data": "2026-11-25",
+      "consumo_m3": 11.25,
+      "consumo_litros": 11250.0,
+      "custo_reais": 670.5,
+      "variacao_diaria_pct": 11.39
+    },
+    {
+      "dia": 26,
+      "data": "2026-11-26",
+      "consumo_m3": 9.4,
+      "consumo_litros": 9400.0,
+      "custo_reais": 560.24,
+      "variacao_diaria_pct": -16.44
+    },
+    {
+      "dia": 27,
+      "data": "2026-11-27",
+      "consumo_m3": 10.35,
+      "consumo_litros": 10350.0,
+      "custo_reais": 616.86,
+      "variacao_diaria_pct": 10.11
+    },
+    {
+      "dia": 28,
+      "data": "2026-11-28",
+      "consumo_m3": 7.2,
+      "consumo_litros": 7200.0,
+      "custo_reais": 429.12,
+      "variacao_diaria_pct": -30.43
+    },
+    {
+      "dia": 29,
+      "data": "2026-11-29",
+      "consumo_m3": 6.15,
+      "consumo_litros": 6150.0,
+      "custo_reais": 366.54,
+      "variacao_diaria_pct": -14.58
+    },
+    {
+      "dia": 30,
+      "data": "2026-11-30",
+      "consumo_m3": 9.2,
+      "consumo_litros": 9200.0,
+      "custo_reais": 548.32,
+      "variacao_diaria_pct": 49.59
+    }
+  ]
 }

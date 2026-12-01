@@ -46,17 +46,17 @@
     {
       "mes": 9,
       "rotulo": "Set",
-      "consumo_m3": 0.0
+      "consumo_m3": null
     },
     {
       "mes": 10,
       "rotulo": "Out",
-      "consumo_m3": 0.0
+      "consumo_m3": 273.0
     },
     {
       "mes": 11,
       "rotulo": "Nov",
-      "consumo_m3": 0.0
+      "consumo_m3": 258.1
     },
     {
       "mes": 12,
