@@ -649,7 +649,6 @@ renderizarTabelaEquipe("");
 })();
 
 const WEGNOLOGY_FILES_URL = "https://files.wnology.io/6a7df1ea72e58afcb00daed0";
-try { localStorage.removeItem("hydranomic_metas_definidas"); } catch {}
 window.hydranomicMetasAtivas = { ativas: {}, por_mes: {}, ultimo_mes_atualizado: "" };
 const obterMetasSalvas = () => {
     if (!window.hydranomicMetasAtivas || typeof window.hydranomicMetasAtivas !== "object") window.hydranomicMetasAtivas = { ativas: {}, por_mes: {}, ultimo_mes_atualizado: "" };
@@ -657,10 +656,12 @@ const obterMetasSalvas = () => {
     window.hydranomicMetasAtivas.por_mes = window.hydranomicMetasAtivas.por_mes || {};
     return window.hydranomicMetasAtivas;
 };
-const salvarVariavelMetas = e => { window.hydranomicMetasAtivas = e; };
+const salvarVariavelMetas = e => {
+    window.hydranomicMetasAtivas = e;
+};
 function registrarMetaNaVariavel(m) {
     if (!m || !m.tipo) return obterMetasSalvas();
-    const est = obterMetasSalvas(), ref = String(m.mes_referencia || m.periodo || "").slice(0, 7);
+    const est = obterMetasSalvas(), ref = String(m.mes_referencia || m.periodo || "").trim().slice(0, 7);
     est.ativas[m.tipo] = m;
     if (/^\d{4}-(0[1-9]|1[0-2])$/.test(ref)) { (est.por_mes[ref] = est.por_mes[ref] || {})[m.tipo] = m; est.ultimo_mes_atualizado = ref; }
     salvarVariavelMetas(est);
@@ -731,7 +732,8 @@ function registrarMetaNaVariavel(m) {
                         return tA - tB;
                     }).forEach(row => {
                         const tm = row.tipo_meta || row.tipo;
-                        const ref = String(row.mes_referencia || row.periodo || "").trim().slice(0, 7);
+                        let ref = String(row.mes_referencia || row.periodo || "").trim().slice(0, 7);
+                        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ref) && row.createdAt) ref = String(row.createdAt).trim().slice(0, 7);
                         const v = Number(row.valor);
                         if (!tm || isNaN(v)) return;
                         const ehC = tm === "consumo-mensal";
@@ -747,8 +749,21 @@ function registrarMetaNaVariavel(m) {
                             descricao: row.descricao || ""
                         };
                         est.ativas[tm] = obj;
-                        if (ref) (est.por_mes[ref] = est.por_mes[ref] || {})[tm] = obj;
+                        if (ref) {
+                            (est.por_mes[ref] = est.por_mes[ref] || {})[tm] = obj;
+                            est.ultimo_mes_atualizado = ref;
+                        }
                     });
+
+                    // Define as metas ativas da tela dando prioridade ao mês corrente registrado na nuvem
+                    const hoje = new Date();
+                    const mesAtual = hoje.getFullYear() + "-" + String(hoje.getMonth() + 1).padStart(2, "0");
+                    const metasMesVigente = est.por_mes[mesAtual] || (est.ultimo_mes_atualizado ? est.por_mes[est.ultimo_mes_atualizado] : null);
+                    if (metasMesVigente) {
+                        Object.keys(metasMesVigente).forEach(tm => {
+                            est.ativas[tm] = metasMesVigente[tm];
+                        });
+                    }
                 }
             } catch {}
 

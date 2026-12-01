@@ -1731,6 +1731,8 @@ html, body {
 
         const timestamp = new Date().getTime();
         const BASE_URL = "https://files.wnology.io/6a7df1ea72e58afcb00daed0";
+        const URL_API_METAS = "https://hydranomic.kadly.com.br/api/metas";
+        const URL_API_METAS_FALLBACK = "https://hydranomic.kadly.com.br/definicoes?metas=1";
 
         const buscarJson = (arquivo) =>
             fetch(`${BASE_URL}/${arquivo}?_t=${timestamp}`, { cache: "no-store" })
@@ -1743,35 +1745,77 @@ html, body {
                     return null;
                 });
 
-        const [resConfig, resMeta, resConsumo, resContas, resGrafico, resSumario, resPrevisao] = await Promise.all([
+        const buscarMetasApi = () =>
+            fetch(`${URL_API_METAS}?_t=${timestamp}`, { credentials: "include", cache: "no-store" })
+                .then(r => r.ok ? r.json() : null)
+                .catch(() =>
+                    fetch(`${URL_API_METAS_FALLBACK}&_t=${timestamp}`, { credentials: "include", cache: "no-store" })
+                        .then(r2 => r2.ok ? r2.json() : null)
+                        .catch(e => { console.warn("Erro ao buscar metas da tabela WEGnology:", e.message); return null; })
+                );
+
+        const [resConfig, resMeta, resConsumo, resContas, resGrafico, resSumario, resPrevisao, resApiMetas] = await Promise.all([
             buscarJson("config.json"),
             buscarJson("progresso_meta.json"),
             buscarJson("consumo_mes.json"),
             buscarJson("conta.json"),
             buscarJson("grafico_anual.json"),
             buscarJson("sumario_execucao.json"),
-            buscarJson("previsao_ml.json")
+            buscarJson("previsao_ml.json"),
+            buscarMetasApi()
         ]);
 
-        // Lê a mesma variável compartilhada atualizada pela página de Definições (STORAGE_KEY_METAS)
-        const STORAGE_KEY_METAS = "hydranomic_metas_definidas";
-        function obterVariavelMetasCompartilhada() {
-            try {
-                const bruto = localStorage.getItem(STORAGE_KEY_METAS);
-                const parsed = bruto ? JSON.parse(bruto) : null;
-                if (parsed && typeof parsed === "object") {
-                    if (!parsed.ativas || typeof parsed.ativas !== "object") parsed.ativas = {};
-                    if (!parsed.por_mes || typeof parsed.por_mes !== "object") parsed.por_mes = {};
-                    return parsed;
+        // Fonte oficial da nuvem: Data Table de Metas do WEGnology (persistência 100% em nuvem acessível por todos os usuários)
+        const metasTabelaPorMes = {};
+        const metasTabelaAtivas = {};
+        let ultimoMesTabela = "";
+
+        function processarLinhasTabelaMetas(dadosTabela) {
+            const linhas = Array.isArray(dadosTabela)
+                ? dadosTabela
+                : (dadosTabela && Array.isArray(dadosTabela.items) ? dadosTabela.items : []);
+
+            if (!linhas.length) return;
+
+            // Ordena cronologicamente para garantir que a meta mais recente registrada na nuvem para cada mês seja a vigente
+            linhas.slice().sort((a, b) => {
+                const tA = new Date(a.updatedAt || a.createdAt || 0).getTime();
+                const tB = new Date(b.updatedAt || b.createdAt || 0).getTime();
+                return tA - tB;
+            }).forEach(row => {
+                const tm = row.tipo_meta || row.tipo;
+                let ref = String(row.mes_referencia || row.periodo || "").trim().slice(0, 7);
+                if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ref) && row.createdAt) {
+                    ref = String(row.createdAt).trim().slice(0, 7);
                 }
-            } catch (e) {
-                console.warn("Erro ao ler hydranomic_metas_definidas:", e);
-            }
-            return { ativas: {}, por_mes: {}, ultimo_mes_atualizado: "" };
+                const v = Number(row.valor);
+                if (!tm || isNaN(v)) return;
+
+                const ehC = tm === "consumo-mensal" || tm === "reducao_mensal";
+                const obj = {
+                    id: row.id,
+                    tipo: tm,
+                    tipo_meta: tm,
+                    unidade: ehC ? "L" : "R$",
+                    nome: row.nome || (ehC ? "Consumo Mensal" : "Meta Financeira"),
+                    valor: v,
+                    valor_litros: ehC ? (row.valor_litros != null ? Number(row.valor_litros) : (v > 500 ? v : Math.round(v * 1000))) : undefined,
+                    periodo: ref,
+                    mes_referencia: ref,
+                    descricao: row.descricao || "",
+                    updatedAt: row.updatedAt || row.createdAt
+                };
+
+                if (ref && /^\d{4}-(0[1-9]|1[0-2])$/.test(ref)) {
+                    if (!metasTabelaPorMes[ref]) metasTabelaPorMes[ref] = {};
+                    metasTabelaPorMes[ref][tm] = obj;
+                    ultimoMesTabela = ref;
+                }
+                metasTabelaAtivas[tm] = obj;
+            });
         }
 
-        const estadoMetasCompartilhado = obterVariavelMetasCompartilhada();
-        window.hydranomicMetasAtivas = estadoMetasCompartilhado;
+        processarLinhasTabelaMetas(resApiMetas);
 
         const tarifaSalva = parseFloat(localStorage.getItem("hydranomic_tarifa_valor"));
         const tarifaBase = Number(
@@ -1785,10 +1829,9 @@ html, body {
         const metasAtivasConfig = (resConfig && typeof resConfig.metas_ativas_por_tipo === "object" && resConfig.metas_ativas_por_tipo) ? resConfig.metas_ativas_por_tipo : {};
         const metaAtivaGlobal = resConfig?.meta_ativa || null;
 
-        // Determina o mês inicial e o ano de referência a partir da variável compartilhada e dados reais
+        // Determina o mês inicial e o ano de referência a partir da tabela da nuvem, URL e dados reais
         const parametros = new URLSearchParams(window.location.search);
         const mesUrl = parametros.get("mes");
-        const ultimoMesDefinicoes = estadoMetasCompartilhado.ultimo_mes_atualizado || "";
 
         const refMetaAtiva = metaAtivaGlobal
             ? String(metaAtivaGlobal.mes_referencia || metaAtivaGlobal.periodo || "").slice(0, 7)
@@ -1801,16 +1844,16 @@ html, body {
 
         const validarChaveMes = (str) => /^\d{4}-(0[1-9]|1[0-2])$/.test(str);
 
-        let mesSelecionado = [mesUrl, ultimoMesDefinicoes, refMetaAtiva, refConsumoMes, ultimaContaId, refHoje].find(validarChaveMes) || refHoje;
+        let mesSelecionado = [mesUrl, refConsumoMes, refHoje, ultimoMesTabela, refMetaAtiva, ultimaContaId].find(validarChaveMes) || refHoje;
         let anoReferencia = mesSelecionado.split("-")[0];
 
-        // Consolida dados mês a mês (01 a 12) separando Meta de Consumo (Litros/m³) e Meta Financeira (R$)
+        // Consolida dados mês a mês (01 a 12) priorizando a TABELA de Metas da nuvem e preservando a filtragem por mês
         function obterDadosDoMes(idMes) {
             const chave = `${anoReferencia}-${idMes}`;
             const numMes = parseInt(idMes, 10);
 
-            const metasMesLocal = (estadoMetasCompartilhado.por_mes && estadoMetasCompartilhado.por_mes[chave]) || {};
-            const metasAtivasLocal = estadoMetasCompartilhado.ativas || {};
+            // Metas registradas na Tabela em nuvem (Data Table WEGnology) para este mês específico
+            const metasTabelaMes = metasTabelaPorMes[chave] || {};
             const regConfigMes = metasPorMes[chave] || {};
             const porTipoConfigMes = (regConfigMes && typeof regConfigMes.por_tipo === "object") ? regConfigMes.por_tipo : {};
 
@@ -1830,38 +1873,24 @@ html, body {
                 return null;
             };
 
-            const metaConsumoLocalMes = metasMesLocal["consumo-mensal"];
+            const metaConsumoTabela = metasTabelaMes["consumo-mensal"] || metasTabelaMes["reducao_mensal"];
             const metaConsumoConfigMes = porTipoConfigMes["consumo-mensal"] || porTipoConfigMes["reducao_mensal"];
-            const metaConsumoAtivaLocal = metasAtivasLocal["consumo-mensal"];
-            const metaConsumoAtivaConfig = metasAtivasConfig["consumo-mensal"] || metasAtivasConfig["reducao_mensal"];
 
-            if (metaConsumoLocalMes) {
-                limiteM3 = extrairM3DeMetaConsumo(metaConsumoLocalMes);
-                nomeMeta = metaConsumoLocalMes.nome || "Meta de Consumo Mensal";
+            if (metaConsumoTabela) {
+                limiteM3 = extrairM3DeMetaConsumo(metaConsumoTabela);
+                nomeMeta = metaConsumoTabela.nome || "Meta de Consumo Mensal";
             } else if (metaConsumoConfigMes) {
                 limiteM3 = extrairM3DeMetaConsumo(metaConsumoConfigMes);
                 nomeMeta = metaConsumoConfigMes.nome || "Meta de Consumo Mensal";
             } else if (regConfigMes && regConfigMes.valor != null && regConfigMes.tipo !== "gasto-maximo-mensal" && regConfigMes.tipo !== "economia-mensal") {
                 limiteM3 = extrairM3DeMetaConsumo(regConfigMes);
                 nomeMeta = regConfigMes.nome || "Meta Mensal";
-            } else if (metaConsumoAtivaLocal && String(metaConsumoAtivaLocal.mes_referencia || metaConsumoAtivaLocal.periodo || "").slice(0, 7) === chave) {
-                limiteM3 = extrairM3DeMetaConsumo(metaConsumoAtivaLocal);
-                nomeMeta = metaConsumoAtivaLocal.nome || "Meta de Consumo Mensal";
-            } else if (metaConsumoAtivaConfig && String(metaConsumoAtivaConfig.mes_referencia || metaConsumoAtivaConfig.periodo || "").slice(0, 7) === chave) {
-                limiteM3 = extrairM3DeMetaConsumo(metaConsumoAtivaConfig);
-                nomeMeta = metaConsumoAtivaConfig.nome || "Meta de Consumo Mensal";
-            } else if (metaAtivaGlobal && metaAtivaGlobal.valor != null && metaAtivaGlobal.tipo !== "gasto-maximo-mensal" && metaAtivaGlobal.tipo !== "economia-mensal") {
-                const refAtiva = String(metaAtivaGlobal.mes_referencia || metaAtivaGlobal.periodo || "").slice(0, 7);
-                if (refAtiva === chave || String(metaAtivaGlobal.periodo || "").toLowerCase() === "mensal") {
-                    limiteM3 = extrairM3DeMetaConsumo(metaAtivaGlobal);
-                    nomeMeta = metaAtivaGlobal.nome || "Meta Mensal";
-                }
-            } else if (resMeta && resMeta.meta_ativa && (resMeta.limite_m3 != null || resMeta.limite_meta_m3 != null)) {
-                const refProg = String(resMeta.mes_referencia || resMeta.periodo || "").slice(0, 7);
-                if (!refProg || refProg === chave) {
-                    limiteM3 = Number(resMeta.limite_m3 ?? resMeta.limite_meta_m3);
-                    nomeMeta = resMeta.meta_nome || "Meta Mensal";
-                }
+            } else if (refMetaAtiva === chave && metaAtivaGlobal && metaAtivaGlobal.valor != null && metaAtivaGlobal.tipo !== "gasto-maximo-mensal" && metaAtivaGlobal.tipo !== "economia-mensal") {
+                limiteM3 = extrairM3DeMetaConsumo(metaAtivaGlobal);
+                nomeMeta = metaAtivaGlobal.nome || "Meta Mensal";
+            } else if (refMetaAtiva === chave && resMeta && resMeta.meta_ativa && (resMeta.limite_m3 != null || resMeta.limite_meta_m3 != null)) {
+                limiteM3 = Number(resMeta.limite_m3 ?? resMeta.limite_meta_m3);
+                nomeMeta = resMeta.meta_nome || "Meta Mensal";
             }
 
             // 1B. Metas Financeiras do mês (para o Card 'Meta Financeira' em R$)
@@ -1870,11 +1899,9 @@ html, body {
             let metaEconomiaReais = null;
             let nomeMetaEconomia = null;
 
-            const objGastoMes = metasMesLocal["gasto-maximo-mensal"]
+            const objGastoMes = metasTabelaMes["gasto-maximo-mensal"]
                 || porTipoConfigMes["gasto-maximo-mensal"]
                 || (regConfigMes.tipo === "gasto-maximo-mensal" ? regConfigMes : null)
-                || ((metasAtivasLocal["gasto-maximo-mensal"] && !metasAtivasLocal["gasto-maximo-mensal"].derivada_de_consumo && String(metasAtivasLocal["gasto-maximo-mensal"].mes_referencia || metasAtivasLocal["gasto-maximo-mensal"].periodo || "").slice(0, 7) === chave) ? metasAtivasLocal["gasto-maximo-mensal"] : null)
-                || ((metasAtivasConfig["gasto-maximo-mensal"] && String(metasAtivasConfig["gasto-maximo-mensal"].mes_referencia || metasAtivasConfig["gasto-maximo-mensal"].periodo || "").slice(0, 7) === chave) ? metasAtivasConfig["gasto-maximo-mensal"] : null)
                 || ((metaAtivaGlobal && metaAtivaGlobal.tipo === "gasto-maximo-mensal" && String(metaAtivaGlobal.mes_referencia || metaAtivaGlobal.periodo || "").slice(0, 7) === chave) ? metaAtivaGlobal : null);
 
             if (objGastoMes && objGastoMes.valor != null && Number(objGastoMes.valor) > 0) {
@@ -1882,11 +1909,9 @@ html, body {
                 nomeMetaGasto = objGastoMes.nome || "Gasto máximo mensal";
             }
 
-            const objEcoMes = metasMesLocal["economia-mensal"]
+            const objEcoMes = metasTabelaMes["economia-mensal"]
                 || porTipoConfigMes["economia-mensal"]
                 || (regConfigMes.tipo === "economia-mensal" ? regConfigMes : null)
-                || ((metasAtivasLocal["economia-mensal"] && String(metasAtivasLocal["economia-mensal"].mes_referencia || metasAtivasLocal["economia-mensal"].periodo || "").slice(0, 7) === chave) ? metasAtivasLocal["economia-mensal"] : null)
-                || ((metasAtivasConfig["economia-mensal"] && String(metasAtivasConfig["economia-mensal"].mes_referencia || metasAtivasConfig["economia-mensal"].periodo || "").slice(0, 7) === chave) ? metasAtivasConfig["economia-mensal"] : null)
                 || ((metaAtivaGlobal && metaAtivaGlobal.tipo === "economia-mensal" && String(metaAtivaGlobal.mes_referencia || metaAtivaGlobal.periodo || "").slice(0, 7) === chave) ? metaAtivaGlobal : null);
 
             if (objEcoMes && objEcoMes.valor != null && Number(objEcoMes.valor) > 0) {
@@ -2313,6 +2338,7 @@ html, body {
         }
 
         function atualizarSecaoIA(dadosMes, idxMes) {
+            const elIntroTexto = document.getElementById("ia-texto-intro");
             const elVariacaoContainer = document.getElementById("ia-variacao-container");
             const elVariacaoIcone = document.getElementById("ia-variacao-icone");
             const elVariacaoPerc = document.getElementById("ia-variacao-percentual");
@@ -2329,34 +2355,82 @@ html, body {
             // Consumo previsto pelo ML (em m³) e fatura estimada
             const previsaoMlM3 = resPrevisao?.previsao_m3 ?? resSumario?.previsao_proximo_mes_m3 ?? null;
             const faturaEstimada = resPrevisao?.valor_estimado_conta ?? resSumario?.fatura_estimada_reais ?? (previsaoMlM3 != null ? previsaoMlM3 * tarifaBase : null);
-            const ultimoRegM3 = resPrevisao?.ultimo_consumo_registrado_m3 ?? null;
 
-            const mesAnt = idxMes > 0 ? mapaMeses[idxMes - 1] : null;
-            const baseComparacaoM3 = (dadosMes.consumoM3 != null && mesAnt && mesAnt.consumoM3 != null)
-                ? mesAnt.consumoM3
-                : ultimoRegM3;
-            const alvoComparacaoM3 = (dadosMes.consumoM3 != null && mesAnt && mesAnt.consumoM3 != null)
-                ? dadosMes.consumoM3
-                : previsaoMlM3;
+            // Filtra apenas meses com consumo representativo (ignora valores residuais ou testes de bancada < 1 m³)
+            const mesesConsolidados = mapaMeses.filter(m => m.consumoM3 != null && m.consumoM3 >= 1.0);
+            const mediaHistoricaM3 = mesesConsolidados.length > 0
+                ? (mesesConsolidados.reduce((acc, m) => acc + m.consumoM3, 0) / mesesConsolidados.length)
+                : null;
 
-            if (baseComparacaoM3 != null && baseComparacaoM3 > 0 && alvoComparacaoM3 != null) {
+            // Busca retroativa do último mês anterior que possui medição válida consolidada
+            let mesAntValido = null;
+            for (let i = idxMes - 1; i >= 0; i--) {
+                if (mapaMeses[i].consumoM3 != null && mapaMeses[i].consumoM3 >= 1.0) {
+                    mesAntValido = mapaMeses[i];
+                    break;
+                }
+            }
+
+            const temConsumoValidoMes = dadosMes.consumoM3 != null && dadosMes.consumoM3 >= 1.0;
+
+            let baseComparacaoM3 = null;
+            let alvoComparacaoM3 = null;
+            let rotuloReferencia = "";
+
+            if (temConsumoValidoMes && mesAntValido) {
+                // Compara o mês selecionado com o último mês anterior consolidado
+                baseComparacaoM3 = mesAntValido.consumoM3;
+                alvoComparacaoM3 = dadosMes.consumoM3;
+                rotuloReferencia = `a ${mesAntValido.nome}`;
+                if (elIntroTexto) {
+                    elIntroTexto.textContent = `Em relação a ${mesAntValido.nome}, o consumo de ${dadosMes.nome} ficou cerca de`;
+                }
+            } else if (temConsumoValidoMes && mediaHistoricaM3 && mediaHistoricaM3 > 0) {
+                // Primeiro mês do histórico ou sem anterior: compara com a média histórica
+                baseComparacaoM3 = mediaHistoricaM3;
+                alvoComparacaoM3 = dadosMes.consumoM3;
+                rotuloReferencia = `à média histórica`;
+                if (elIntroTexto) {
+                    elIntroTexto.textContent = `Em relação à média histórica, o consumo de ${dadosMes.nome} ficou cerca de`;
+                }
+            } else if (previsaoMlM3 != null && previsaoMlM3 > 0) {
+                // Mês sem medição (ex: Setembro nulo ou meses futuros): compara a previsão da IA com a base real mais recente
+                const ultimoMesComDados = mesesConsolidados.length > 0 ? mesesConsolidados[mesesConsolidados.length - 1] : null;
+                baseComparacaoM3 = (ultimoMesComDados && ultimoMesComDados.consumoM3 >= 1.0)
+                    ? ultimoMesComDados.consumoM3
+                    : mediaHistoricaM3;
+                alvoComparacaoM3 = previsaoMlM3;
+                rotuloReferencia = ultimoMesComDados ? `a ${ultimoMesComDados.nome}` : `à média`;
+                if (elIntroTexto) {
+                    elIntroTexto.textContent = dadosMes.consumoM3 == null
+                        ? `Sem medição em ${dadosMes.nome}. A previsão da IA para o fechamento ficará cerca de`
+                        : `Com base no seu histórico de consumo, a IA prevê que seu consumo mensal ficará cerca de`;
+                }
+            }
+
+            if (baseComparacaoM3 != null && baseComparacaoM3 >= 1.0 && alvoComparacaoM3 != null) {
                 const diffPerc = ((alvoComparacaoM3 - baseComparacaoM3) / baseComparacaoM3) * 100;
                 const absPerc = Math.abs(diffPerc).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
 
                 if (elVariacaoPerc) elVariacaoPerc.textContent = absPerc;
+                const baseL = Math.round(baseComparacaoM3 * 1000);
+
                 if (diffPerc <= 0) {
                     if (elVariacaoContainer) elVariacaoContainer.style.color = "#22c55e";
                     if (elVariacaoIcone) elVariacaoIcone.className = "bi bi-arrow-down-short";
-                    if (elVariacaoSub) elVariacaoSub.textContent = `Abaixo da referência (${Math.round(baseComparacaoM3 * 1000).toLocaleString("pt-BR")} L).`;
+                    if (elVariacaoSub) elVariacaoSub.textContent = `Abaixo em relação ${rotuloReferencia} (${baseL.toLocaleString("pt-BR")} L).`;
                 } else {
                     if (elVariacaoContainer) elVariacaoContainer.style.color = "var(--red-status-color)";
                     if (elVariacaoIcone) elVariacaoIcone.className = "bi bi-arrow-up-short";
-                    if (elVariacaoSub) elVariacaoSub.textContent = `Acima da referência (${Math.round(baseComparacaoM3 * 1000).toLocaleString("pt-BR")} L).`;
+                    if (elVariacaoSub) elVariacaoSub.textContent = `Acima em relação ${rotuloReferencia} (${baseL.toLocaleString("pt-BR")} L).`;
                 }
             } else {
-                if (elVariacaoPerc) elVariacaoPerc.textContent = "0%";
+                if (elVariacaoPerc) elVariacaoPerc.textContent = "--%";
                 if (elVariacaoIcone) elVariacaoIcone.className = "bi bi-dash";
-                if (elVariacaoSub) elVariacaoSub.textContent = "Sem base anterior para comparação.";
+                if (elVariacaoSub) elVariacaoSub.textContent = `Sem histórico de consumo consolidado em ${dadosMes.nome}.`;
+                if (elIntroTexto) {
+                    elIntroTexto.textContent = `Ainda não há medições registradas em ${dadosMes.nome} para cálculo de variação.`;
+                }
             }
 
             if (previsaoMlM3 != null) {
@@ -2383,15 +2457,16 @@ html, body {
                     const percBarra = Math.min(100, Math.round((previsaoMlM3 / dadosMes.limiteM3) * 100));
                     elBarraPrevisao.style.width = percBarra + "%";
                 } else if (previsaoMlM3 != null) {
-                    elBarraPrevisao.style.width = "65%";
+                    const baseRefM3 = mediaHistoricaM3 || previsaoMlM3;
+                    const percBarra = Math.min(100, Math.max(10, Math.round((previsaoMlM3 / (baseRefM3 * 1.2)) * 100)));
+                    elBarraPrevisao.style.width = percBarra + "%";
                 } else {
                     elBarraPrevisao.style.width = "0%";
                 }
             }
 
-            // Calcula a meta recomendada pela IA com base nos últimos 3 meses com consumo real
-            const mesesComConsumo = mapaMeses.filter(m => m.consumoM3 != null && m.consumoM3 > 0);
-            const ultimosTres = mesesComConsumo.slice(-3);
+            // Calcula a meta recomendada pela IA com base nos últimos 3 meses consolidados (>= 1 m³)
+            const ultimosTres = mesesConsolidados.slice(-3);
             if (ultimosTres.length > 0) {
                 const mediaM3 = ultimosTres.reduce((acc, m) => acc + m.consumoM3, 0) / ultimosTres.length;
                 const metaRecM3 = Math.round(mediaM3 * 0.95); // Sugere 5% de economia sobre a média recente
@@ -2509,6 +2584,25 @@ html, body {
             });
             window.addEventListener("resize", posicionarDropdown);
         }
+
+        // Atualização em segundo plano consultando a nuvem ao focar ou retornar para a aba
+        async function atualizarMetasEmSegundoPlano() {
+            try {
+                const novasMetas = await buscarMetasApi();
+                if (novasMetas) {
+                    processarLinhasTabelaMetas(novasMetas);
+                    mapaMeses = construirMapaAnual();
+                    renderizarItensCarrossel();
+                    atualizarPainelDoMes(mesSelecionado);
+                    renderizarGraficoSVG();
+                }
+            } catch (erro) {
+                console.warn("Erro ao atualizar metas em segundo plano:", erro);
+            }
+        }
+
+        window.addEventListener("focus", atualizarMetasEmSegundoPlano);
+        window.addEventListener("pageshow", atualizarMetasEmSegundoPlano);
 
         // Inicialização da tela
         renderizarItensCarrossel();
