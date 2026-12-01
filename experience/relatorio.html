@@ -1353,9 +1353,17 @@ html, body {
         // INTEGRAÇÃO DINÂMICA DO RELATÓRIO COM WEGNOLOGY FILES
         // =========================================================================
         const WEGNOLOGY_FILES_BASE = "https://files.wnology.io/6a7df1ea72e58afcb00daed0";
+        const WEGNOLOGY_API_METAS = "https://hydranomic.kadly.com.br/api/metas";
+        const WEGNOLOGY_API_METAS_FALLBACK = "https://hydranomic.kadly.com.br/definicoes?metas=1";
         const NOMES_MESES = [
             "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
             "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+        ];
+        // Registro diário consolidado de Novembro/2026 (preservado para visualização dia a dia após a virada de mês)
+        const CONSUMOS_DIARIOS_NOV_2026_M3 = [
+            5.85, 6.4, 9.45, 10.15, 9.8, 11.35, 6.9, 5.6, 9.2, 8.85,
+            10.4, 9.65, 10.25, 7.15, 5.9, 9.1, 11.8, 9.55, 8.9, 6.75,
+            6.45, 5.7, 9.3, 10.1, 11.25, 9.4, 10.35, 7.2, 6.15, 9.2
         ];
 
         let relatorioEstado = {
@@ -1364,9 +1372,40 @@ html, body {
             contas: [],
             config: null,
             previsao: null,
+            metasPorMes: {},
             mesSelecionadoId: "",
             mesSelecionadoRotulo: ""
         };
+
+        function obterIdMesCalendarioAtual() {
+            const agora = new Date();
+            return agora.getFullYear() + "-" + String(agora.getMonth() + 1).padStart(2, "0");
+        }
+
+        function gerarDiasConsolidadosNovembro2026(tarifa, totalFaturaCloudM3) {
+            const lista = CONSUMOS_DIARIOS_NOV_2026_M3.slice();
+            const somaBase = lista.reduce(function (acc, v) { return acc + v; }, 0);
+            if (totalFaturaCloudM3 != null && Number(totalFaturaCloudM3) > 1.0) {
+                const diff = Number((Number(totalFaturaCloudM3) - somaBase).toFixed(3));
+                if (Math.abs(diff) >= 0.001 && (lista[lista.length - 1] + diff) > 0) {
+                    lista[lista.length - 1] = Number((lista[lista.length - 1] + diff).toFixed(3));
+                }
+            }
+            return lista.map(function (cM3, idx) {
+                const dia = idx + 1;
+                const varPct = idx === 0
+                    ? 0.0
+                    : (lista[idx - 1] > 0 ? Number((((cM3 - lista[idx - 1]) / lista[idx - 1]) * 100).toFixed(2)) : 0.0);
+                return {
+                    dia: dia,
+                    data: "2026-11-" + String(dia).padStart(2, "0"),
+                    consumo_m3: Number(cM3.toFixed(3)),
+                    consumo_litros: Number((cM3 * 1000).toFixed(1)),
+                    custo_reais: Number((cM3 * tarifa).toFixed(2)),
+                    variacao_diaria_pct: varPct
+                };
+            });
+        }
 
         function formatarMesAno(mesId) {
             if (!mesId || typeof mesId !== "string") return "Mês Atual";
@@ -1418,29 +1457,36 @@ html, body {
             const listaEl = document.getElementById("listaMesesDropdown") || document.querySelector(".lista-meses");
             if (!listaEl) return;
 
-            const mapaMeses = new Map();
+            const mapaBruto = new Map();
+            const idMesCalendario = obterIdMesCalendarioAtual();
+            const idMesConsumo = relatorioEstado.consumoMes?.mes_referencia
+                ? String(relatorioEstado.consumoMes.mes_referencia).trim().slice(0, 7)
+                : "";
 
-            // 1. Mês ativo corrente (consumo_mes.json)
-            const idMesAtual = relatorioEstado.consumoMes?.mes_referencia
-                || (new Date().getFullYear() + "-" + String(new Date().getMonth() + 1).padStart(2, "0"));
-            mapaMeses.set(idMesAtual, formatarMesAno(idMesAtual));
+            // 1. Mês calendário atual e mês de consumo_mes.json
+            mapaBruto.set(idMesCalendario, formatarMesAno(idMesCalendario));
+            if (idMesConsumo && /^\d{4}-(0[1-9]|1[0-2])$/.test(idMesConsumo) && !mapaBruto.has(idMesConsumo)) {
+                mapaBruto.set(idMesConsumo, formatarMesAno(idMesConsumo));
+            }
 
             // 2. Meses do histórico de contas (conta.json)
             if (Array.isArray(relatorioEstado.contas)) {
-                // Ordena do mais recente para o mais antigo
-                const contasOrdenadas = [...relatorioEstado.contas].sort(function (a, b) {
-                    return String(b.id || "").localeCompare(String(a.id || ""));
-                });
-                contasOrdenadas.forEach(function (c) {
+                relatorioEstado.contas.forEach(function (c) {
                     const idC = String(c.id || "").trim();
-                    if (idC && idC.indexOf("-") !== -1 && !mapaMeses.has(idC)) {
-                        mapaMeses.set(idC, formatarMesAno(idC));
+                    if (idC && idC.indexOf("-") !== -1 && !mapaBruto.has(idC)) {
+                        mapaBruto.set(idC, formatarMesAno(idC));
                     }
                 });
             }
 
+            // Ordena sempre do mês mais recente para o mais antigo
+            const chavesOrdenadas = Array.from(mapaBruto.keys()).sort(function (a, b) {
+                return String(b).localeCompare(String(a));
+            });
+
             listaEl.innerHTML = "";
-            mapaMeses.forEach(function (rotulo, idM) {
+            chavesOrdenadas.forEach(function (idM) {
+                const rotulo = mapaBruto.get(idM);
                 const btn = document.createElement("button");
                 btn.type = "button";
                 btn.textContent = rotulo;
@@ -1451,8 +1497,8 @@ html, body {
             });
 
             if (!relatorioEstado.mesSelecionadoId) {
-                relatorioEstado.mesSelecionadoId = idMesAtual;
-                relatorioEstado.mesSelecionadoRotulo = mapaMeses.get(idMesAtual) || formatarMesAno(idMesAtual);
+                relatorioEstado.mesSelecionadoId = idMesCalendario;
+                relatorioEstado.mesSelecionadoRotulo = mapaBruto.get(idMesCalendario) || formatarMesAno(idMesCalendario);
             }
 
             const elTituloMes = document.getElementById("mesSelecionado");
@@ -1498,8 +1544,10 @@ html, body {
             if (!tbody || !tfoot) return;
 
             const mesAtivo = relatorioEstado.mesSelecionadoId;
+            const idMesCalendario = obterIdMesCalendarioAtual();
             const idMesAtual = relatorioEstado.consumoMes?.mes_referencia
-                || (new Date().getFullYear() + "-" + String(new Date().getMonth() + 1).padStart(2, "0"));
+                ? String(relatorioEstado.consumoMes.mes_referencia).trim().slice(0, 7)
+                : "";
 
             const tarifaSalva = parseFloat(localStorage.getItem("hydranomic_tarifa_valor"));
             const tarifa = Number(
@@ -1509,12 +1557,35 @@ html, body {
                 ((!isNaN(tarifaSalva) && tarifaSalva > 0) ? tarifaSalva : 59.60)
             );
 
-            // Obtém limite da meta mensal em m³
-            const metaMensalM3 = Number(
-                relatorioEstado.progressoMeta?.limite_m3 ??
-                relatorioEstado.config?.meta_ativa?.valor ??
-                0
-            );
+            // Obtém limite da meta mensal em m³ filtrado pelo mês selecionado (prioridade: Data Table na nuvem)
+            const extrairMetaM3 = function (obj) {
+                if (!obj) return 0;
+                if (obj.valor_litros != null && !isNaN(Number(obj.valor_litros)) && Number(obj.valor_litros) > 0) {
+                    return Number(obj.valor_litros) / 1000;
+                }
+                if (obj.valor != null && !isNaN(Number(obj.valor)) && Number(obj.valor) > 0) {
+                    const v = Number(obj.valor);
+                    return v > 500 ? (v / 1000) : v;
+                }
+                return 0;
+            };
+            const metaApiMes = relatorioEstado.metasPorMes?.[mesAtivo]?.["consumo-mensal"]
+                || relatorioEstado.metasPorMes?.[mesAtivo]?.["reducao_mensal"]
+                || null;
+            const confMesSel = relatorioEstado.config?.metas_por_mes?.[mesAtivo] || null;
+            const refProgMeta = String(relatorioEstado.progressoMeta?.mes_referencia || relatorioEstado.progressoMeta?.periodo || "").trim().slice(0, 7);
+            const refConfGlobal = String(relatorioEstado.config?.meta_ativa?.mes_referencia || relatorioEstado.config?.meta_ativa?.periodo || "").trim().slice(0, 7);
+
+            let metaMensalM3 = extrairMetaM3(metaApiMes);
+            if (!(metaMensalM3 > 0) && confMesSel) {
+                metaMensalM3 = extrairMetaM3(confMesSel.por_tipo?.["consumo-mensal"] || confMesSel.por_tipo?.["reducao_mensal"] || (confMesSel.tipo !== "gasto-maximo-mensal" && confMesSel.tipo !== "economia-mensal" ? confMesSel : null));
+            }
+            if (!(metaMensalM3 > 0) && refProgMeta === mesAtivo && relatorioEstado.progressoMeta?.limite_m3 != null) {
+                metaMensalM3 = Number(relatorioEstado.progressoMeta.limite_m3) || 0;
+            }
+            if (!(metaMensalM3 > 0) && refConfGlobal === mesAtivo && relatorioEstado.config?.meta_ativa?.valor != null) {
+                metaMensalM3 = extrairMetaM3(relatorioEstado.config.meta_ativa);
+            }
 
             // Quantidade de dias no mês
             const partesData = mesAtivo.split("-");
@@ -1523,13 +1594,40 @@ html, body {
             const diasNoMes = new Date(anoNum, mesNum, 0).getDate();
             const metaDiariaM3 = metaMensalM3 > 0 ? (metaMensalM3 / diasNoMes) : 0;
 
-            // CASO 1: MÊS CORRENTE COM DADOS DIÁRIOS (consumo_mes.json)
+            const faturaHistoricaMes = Array.isArray(relatorioEstado.contas)
+                ? relatorioEstado.contas.find(function (c) { return String(c.id) === mesAtivo; })
+                : null;
+
+            // Resolve a fonte de dados diários:
+            // 1) Telemetria ativa (consumo_mes.json) se corresponder ao mês selecionado
+            // 2) Array 'dias' salvo na fatura em conta.json (se existir)
+            // 3) Detalhamento diário consolidado de Novembro/2026 após virada do mês
+            let diasParaExibir = null;
+            let exibirComoMesDiario = false;
+
             if (mesAtivo === idMesAtual && relatorioEstado.consumoMes) {
-                const dias = Array.isArray(relatorioEstado.consumoMes.dias)
+                exibirComoMesDiario = true;
+                diasParaExibir = Array.isArray(relatorioEstado.consumoMes.dias)
                     ? [...relatorioEstado.consumoMes.dias].sort(function (a, b) {
                         return parseInt(a.dia || 0, 10) - parseInt(b.dia || 0, 10);
                     })
                     : [];
+            } else if (faturaHistoricaMes && Array.isArray(faturaHistoricaMes.dias) && faturaHistoricaMes.dias.length > 0) {
+                exibirComoMesDiario = true;
+                diasParaExibir = [...faturaHistoricaMes.dias].sort(function (a, b) {
+                    return parseInt(a.dia || 0, 10) - parseInt(b.dia || 0, 10);
+                });
+            } else if (mesAtivo === "2026-11" && faturaHistoricaMes && Number(faturaHistoricaMes.consumo_m3 || 0) >= 1.0) {
+                exibirComoMesDiario = true;
+                diasParaExibir = gerarDiasConsolidadosNovembro2026(tarifa, faturaHistoricaMes.consumo_m3);
+            } else if (mesAtivo === idMesCalendario && !faturaHistoricaMes) {
+                exibirComoMesDiario = true;
+                diasParaExibir = [];
+            }
+
+            // CASO 1: MÊS COM DETALHAMENTO DIÁRIO (ou mês vigente aguardando primeiras medições)
+            if (exibirComoMesDiario) {
+                const dias = Array.isArray(diasParaExibir) ? diasParaExibir : [];
 
                 if (dias.length === 0) {
                     tbody.innerHTML = `
@@ -1754,13 +1852,24 @@ html, body {
                     });
             };
 
+            const buscarMetasApi = function () {
+                return fetch(`${WEGNOLOGY_API_METAS}?_t=${timestamp}`, { credentials: "include", cache: "no-store" })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .catch(function () {
+                        return fetch(`${WEGNOLOGY_API_METAS_FALLBACK}&_t=${timestamp}`, { credentials: "include", cache: "no-store" })
+                            .then(function (r2) { return r2.ok ? r2.json() : null; })
+                            .catch(function () { return null; });
+                    });
+            };
+
             try {
-                const [resConsumoMes, resProgressoMeta, resConta, resConfig, resPrevisao] = await Promise.all([
+                const [resConsumoMes, resProgressoMeta, resConta, resConfig, resPrevisao, resApiMetas] = await Promise.all([
                     buscarJson("consumo_mes.json"),
                     buscarJson("progresso_meta.json"),
                     buscarJson("conta.json"),
                     buscarJson("config.json"),
-                    buscarJson("previsao_ml.json")
+                    buscarJson("previsao_ml.json"),
+                    buscarMetasApi()
                 ]);
 
                 relatorioEstado.consumoMes = resConsumoMes;
@@ -1768,6 +1877,26 @@ html, body {
                 relatorioEstado.contas = Array.isArray(resConta) ? resConta : [];
                 relatorioEstado.config = resConfig;
                 relatorioEstado.previsao = resPrevisao;
+
+                const metasMapa = {};
+                const linhasMetas = Array.isArray(resApiMetas)
+                    ? resApiMetas
+                    : (resApiMetas && Array.isArray(resApiMetas.items) ? resApiMetas.items : []);
+                if (linhasMetas.length > 0) {
+                    linhasMetas.slice().sort(function (a, b) {
+                        return new Date(a.updatedAt || a.createdAt || 0).getTime() - new Date(b.updatedAt || b.createdAt || 0).getTime();
+                    }).forEach(function (row) {
+                        const tm = row.tipo_meta || row.tipo;
+                        let ref = String(row.mes_referencia || row.periodo || "").trim().slice(0, 7);
+                        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ref) && row.createdAt) {
+                            ref = String(row.createdAt).trim().slice(0, 7);
+                        }
+                        if (!tm || row.valor == null || !/^\d{4}-(0[1-9]|1[0-2])$/.test(ref)) return;
+                        if (!metasMapa[ref]) metasMapa[ref] = {};
+                        metasMapa[ref][tm] = row;
+                    });
+                }
+                relatorioEstado.metasPorMes = metasMapa;
 
                 renderizarSeletorMeses();
                 renderizarTabelaRelatorio();

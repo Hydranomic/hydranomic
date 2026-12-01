@@ -662,7 +662,8 @@ const salvarVariavelMetas = e => {
 function registrarMetaNaVariavel(m) {
     if (!m || !m.tipo) return obterMetasSalvas();
     const est = obterMetasSalvas(), ref = String(m.mes_referencia || m.periodo || "").trim().slice(0, 7);
-    est.ativas[m.tipo] = m;
+    const h = new Date(), mesAtualReg = h.getFullYear() + "-" + String(h.getMonth() + 1).padStart(2, "0");
+    if (!ref || ref === mesAtualReg) est.ativas[m.tipo] = m;
     if (/^\d{4}-(0[1-9]|1[0-2])$/.test(ref)) { (est.por_mes[ref] = est.por_mes[ref] || {})[m.tipo] = m; est.ultimo_mes_atualizado = ref; }
     salvarVariavelMetas(est);
     return est;
@@ -719,12 +720,15 @@ function registrarMetaNaVariavel(m) {
         const est = obterMetasSalvas();
         renderizarCardMetasDefinicoes(est);
         const ts = Date.now(), ler = a => fetch(WEGNOLOGY_FILES_URL + "/" + a + "?_t=" + ts, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+        const hojeSync = new Date();
+        const mesAtual = hojeSync.getFullYear() + "-" + String(hojeSync.getMonth() + 1).padStart(2, "0");
         try {
             // 1. Busca instantânea e síncrona na Data Table do WEGnology
             try {
                 let rMetas = await fetch("https://hydranomic.kadly.com.br/api/metas?_t=" + ts, { credentials: "include", cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
                 if (!rMetas) rMetas = await fetch("https://hydranomic.kadly.com.br/definicoes?metas=1&_t=" + ts, { credentials: "include", cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
                 const linhas = Array.isArray(rMetas) ? rMetas : (rMetas && rMetas.items ? rMetas.items : []);
+                est.ativas = {};
                 if (linhas.length) {
                     linhas.slice().sort((a, b) => {
                         const tA = new Date(a.updatedAt || a.createdAt || 0).getTime();
@@ -748,17 +752,14 @@ function registrarMetaNaVariavel(m) {
                             mes_referencia: ref,
                             descricao: row.descricao || ""
                         };
-                        est.ativas[tm] = obj;
                         if (ref) {
                             (est.por_mes[ref] = est.por_mes[ref] || {})[tm] = obj;
                             est.ultimo_mes_atualizado = ref;
                         }
                     });
 
-                    // Define as metas ativas da tela dando prioridade ao mês corrente registrado na nuvem
-                    const hoje = new Date();
-                    const mesAtual = hoje.getFullYear() + "-" + String(hoje.getMonth() + 1).padStart(2, "0");
-                    const metasMesVigente = est.por_mes[mesAtual] || (est.ultimo_mes_atualizado ? est.por_mes[est.ultimo_mes_atualizado] : null);
+                    // Define as metas ativas da tela estritamente para o mês corrente registrado na nuvem
+                    const metasMesVigente = est.por_mes[mesAtual] || null;
                     if (metasMesVigente) {
                         Object.keys(metasMesVigente).forEach(tm => {
                             est.ativas[tm] = metasMesVigente[tm];
@@ -767,17 +768,37 @@ function registrarMetaNaVariavel(m) {
                 }
             } catch {}
 
-            // 2. Indicadores reais para os gráficos e roscas de consumo
+            // 2. Indicadores reais alinhados estritamente ao mês vigente
             const [resConfig, resProg, resCons, resContas, resPrev] = await Promise.all(["config.json","progresso_meta.json","consumo_mes.json","conta.json","previsao_ml.json"].map(ler));
             const tSalva = parseFloat(localStorage.getItem("hydranomic_tarifa_valor")), tarifa = (!isNaN(tSalva) && tSalva > 0) ? tSalva : Number(resPrev?.tarifa_m3 ?? 59.6);
             ind.tarifaBase = tarifa;
-            if (resCons?.consumo_acumulado_mes_m3 != null) ind.consumoAtualM3 = Number(resCons.consumo_acumulado_mes_m3);
-            else if (resProg?.consumo_atual_m3 != null) ind.consumoAtualM3 = Number(resProg.consumo_atual_m3);
+            const refCons = resCons?.mes_referencia ? String(resCons.mes_referencia).trim().slice(0, 7) : "";
+            const refProg = String(resProg?.mes_referencia || resProg?.periodo || "").trim().slice(0, 7);
             const lc = Array.isArray(resContas) ? resContas : [];
-            if (lc.length) {
-                const u = lc[lc.length - 1]; ind.gastoAtualReais = u.valor_total != null ? Number(u.valor_total) : ind.consumoAtualM3 * tarifa;
-                if (lc.length > 1) { const p = lc[lc.length - 2]; ind.economiaAtualReais = Math.max(0, Number(p.valor_total || (Number(p.consumo_m3 || 0) * tarifa)) - ind.gastoAtualReais); }
-            } else ind.gastoAtualReais = ind.consumoAtualM3 * tarifa;
+            const contaMesAtual = lc.find(c => String(c.id || "").trim().slice(0, 7) === mesAtual) || null;
+            if (refCons === mesAtual && resCons?.consumo_acumulado_mes_m3 != null) ind.consumoAtualM3 = Number(resCons.consumo_acumulado_mes_m3);
+            else if (contaMesAtual && contaMesAtual.consumo_m3 != null) ind.consumoAtualM3 = Number(contaMesAtual.consumo_m3);
+            else if (refProg === mesAtual && resProg?.consumo_atual_m3 != null) ind.consumoAtualM3 = Number(resProg.consumo_atual_m3);
+            else ind.consumoAtualM3 = 0;
+
+            if (contaMesAtual && contaMesAtual.valor_total != null && ind.consumoAtualM3 > 0) {
+                ind.gastoAtualReais = Number(contaMesAtual.valor_total);
+            } else {
+                ind.gastoAtualReais = ind.consumoAtualM3 * tarifa;
+            }
+            if (ind.consumoAtualM3 > 0 && lc.length > 0) {
+                const contasAnteriores = lc.filter(c => String(c.id || "").trim().slice(0, 7) < mesAtual && Number(c.consumo_m3 || 0) >= 1.0);
+                if (contasAnteriores.length > 0) {
+                    const anterior = contasAnteriores[contasAnteriores.length - 1];
+                    const gastoAnterior = Number(anterior.valor_total || (Number(anterior.consumo_m3 || 0) * tarifa));
+                    ind.economiaAtualReais = Math.max(0, gastoAnterior - ind.gastoAtualReais);
+                } else {
+                    ind.economiaAtualReais = 0;
+                }
+            } else {
+                ind.economiaAtualReais = 0;
+            }
+
             if (resConfig?.metas_por_mes && typeof resConfig.metas_por_mes === "object") {
                 Object.keys(resConfig.metas_por_mes).forEach(k => {
                     const it = resConfig.metas_por_mes[k]; if (!it || typeof it !== "object") return;
@@ -788,12 +809,21 @@ function registrarMetaNaVariavel(m) {
                         if (!est.por_mes[k][ti]) est.por_mes[k][ti] = { tipo: ti, unidade: ti === "consumo-mensal" ? "L" : "R$", nome: it.nome || "Meta Mensal", valor: vn, valor_litros: ti === "consumo-mensal" ? (vn > 500 ? vn : vn * 1000) : undefined, periodo: k, mes_referencia: k };
                     }
                 });
+                if (est.por_mes[mesAtual]) {
+                    Object.keys(est.por_mes[mesAtual]).forEach(t => { if (!est.ativas[t]) est.ativas[t] = est.por_mes[mesAtual][t]; });
+                }
             }
-            if (resConfig?.metas_ativas_por_tipo && typeof resConfig.metas_ativas_por_tipo === "object") Object.keys(resConfig.metas_ativas_por_tipo).forEach(t => { if (!est.ativas[t]) est.ativas[t] = resConfig.metas_ativas_por_tipo[t]; });
+            if (resConfig?.metas_ativas_por_tipo && typeof resConfig.metas_ativas_por_tipo === "object") {
+                Object.keys(resConfig.metas_ativas_por_tipo).forEach(t => {
+                    const item = resConfig.metas_ativas_por_tipo[t];
+                    const mrItem = String(item?.mes_referencia || item?.periodo || "").trim().slice(0, 7);
+                    if (mrItem === mesAtual && !est.ativas[t]) est.ativas[t] = item;
+                });
+            }
             if (resConfig?.meta_ativa && resConfig.meta_ativa.valor != null) {
                 const ma = resConfig.meta_ativa, tMa = (ma.tipo === "gasto-maximo-mensal" || ma.tipo === "economia-mensal") ? ma.tipo : "consumo-mensal", vn = Number(ma.valor), mr = String(ma.mes_referencia || ma.periodo || "").slice(0, 7);
                 const obj = { tipo: tMa, unidade: tMa === "consumo-mensal" ? "L" : "R$", nome: ma.nome || "Meta Ativa", valor: vn, valor_litros: tMa === "consumo-mensal" ? (ma.valor_litros != null ? Number(ma.valor_litros) : (vn > 500 ? vn : vn * 1000)) : undefined, periodo: mr || ma.periodo || "", mes_referencia: mr };
-                if (!est.ativas[tMa]) est.ativas[tMa] = obj;
+                if (mr === mesAtual && !est.ativas[tMa]) est.ativas[tMa] = obj;
                 if (mr && (!est.por_mes[mr] || !est.por_mes[mr][tMa])) (est.por_mes[mr] = est.por_mes[mr] || {})[tMa] = obj;
             }
             if (!est.ativas["gasto-maximo-mensal"] && est.ativas["consumo-mensal"]) {

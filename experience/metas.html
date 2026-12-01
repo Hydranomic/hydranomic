@@ -1844,7 +1844,7 @@ html, body {
 
         const validarChaveMes = (str) => /^\d{4}-(0[1-9]|1[0-2])$/.test(str);
 
-        let mesSelecionado = [mesUrl, refConsumoMes, refHoje, ultimoMesTabela, refMetaAtiva, ultimaContaId].find(validarChaveMes) || refHoje;
+        let mesSelecionado = [mesUrl, refHoje, refConsumoMes, ultimoMesTabela, refMetaAtiva, ultimaContaId].find(validarChaveMes) || refHoje;
         let anoReferencia = mesSelecionado.split("-")[0];
 
         // Consolida dados mês a mês (01 a 12) priorizando a TABELA de Metas da nuvem e preservando a filtragem por mês
@@ -1935,7 +1935,7 @@ html, body {
                 consumoM3 = Number(resConsumo.consumo_acumulado_mes_m3);
             }
 
-            if (consumoM3 == null && resGrafico && Array.isArray(resGrafico.meses)) {
+            if (consumoM3 == null && resGrafico && Array.isArray(resGrafico.meses) && (!resGrafico.ano_referencia || String(resGrafico.ano_referencia) === String(anoReferencia))) {
                 const itemGraf = resGrafico.meses.find(m => Number(m.mes) === numMes);
                 if (itemGraf && itemGraf.consumo_m3 != null) {
                     consumoM3 = Number(itemGraf.consumo_m3);
